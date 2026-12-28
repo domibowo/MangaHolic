@@ -511,3 +511,7 @@ URL yang tidak bisa dibaca ditolak.
 **Trade-off yang diterima:** daftar akhiran bersama cuma heuristik, bukan
 Public Suffix List. Host bersama seperti `blogspot.com` masih dianggap satu
 situs; diterima karena `externalUrl` berasal dari situs penerbit resmi.
+
+**Batas di Android:** `react-native-webview` hanya menunggu jawaban
+`onShouldStartLoadWithRequest` 250 ms; lewat dari itu navigasi **diizinkan**.
+Filter ini mengurangi redirect spam, bukan jaminan.
