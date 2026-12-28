@@ -57,6 +57,7 @@ export interface RawAuthor {
 export interface RawChapter {
   id: string;
   type: 'chapter';
+  relationships?: RawRelationship[];
   attributes: {
     chapter: string | null;
     title: string | null;
@@ -182,6 +183,9 @@ export function mapChapter(raw: RawChapter): Chapter {
     publishAt: raw.attributes.publishAt,
     externalUrl: raw.attributes.externalUrl,
     pageCount: raw.attributes.pages,
+    scanlationGroups: (raw.relationships ?? [])
+      .filter((r) => r.type === 'scanlation_group' && typeof r.attributes?.name === 'string')
+      .map((r) => r.attributes!.name as string),
   };
 }
 

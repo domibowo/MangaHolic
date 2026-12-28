@@ -466,6 +466,12 @@ Ch. 155 (halaman gambar).
 
 ## Milestone 10 — Polish & Fitur Lanjutan (backlog, belum diurutkan)
 
+- [x] Filter domain WebView bisa ditembus (akhiran nama domain, `.co.jp`, dan
+      trik `@` di URL) — lihat [DECISIONS.md #015](./DECISIONS.md). Diuji
+      lewat Jest; halaman resmi tetap termuat di simulator iOS.
+- [x] Kredit grup scanlation + MangaDex di Reader (wajib menurut kebijakan
+      API MangaDex): bar bawah untuk chapter biasa, header untuk chapter
+      eksternal. Diverifikasi di simulator iOS; **Android belum diuji.**
 - [x] Reader di iOS: indikator halaman "X / Y" tertutup Dynamic Island —
       overlay sekarang di dalam `SafeAreaView` (dulu `pt-xl` tetap).
       Diverifikasi di simulator iPhone 17 Pro; **Android belum diuji ulang.**

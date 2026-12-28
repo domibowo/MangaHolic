@@ -16,10 +16,14 @@ import {
 
 const EXTERNAL_URL = 'https://mangaplus.shueisha.co.jp/viewer/150';
 
-function rawChapter(id: string, externalUrl: string | null) {
+function rawChapter(id: string, externalUrl: string | null, groups: string[] = []) {
   return {
     id,
     type: 'chapter',
+    relationships: [
+      ...groups.map((name, i) => ({ id: `g${i}`, type: 'scanlation_group', attributes: { name } })),
+      { id: 'u1', type: 'user' },
+    ],
     attributes: {
       chapter: id,
       title: null,
@@ -105,4 +109,97 @@ test('keeps the page indicator below the notch / Dynamic Island', async () => {
       area.findAllByType(Text).some((text) => [text.props.children].flat().join('') === '1 / 1'),
     );
   expect(insideTopSafeArea).toBe(true);
+});
+
+/** Proxy palsu untuk satu chapter yang halamannya di-host MangaDex. */
+function hostedChapter(groups: string[]) {
+  return fakeProxy((url) =>
+    url.pathname === '/chapter/c1'
+      ? { body: { data: rawChapter('c1', null, groups) } }
+      : { body: { baseUrl: 'https://pages.test', chapter: { hash: 'h', data: ['1.png'], dataSaver: [] } } },
+  );
+}
+
+test('credits every scanlation group and MangaDex on a hosted chapter', async () => {
+  const requests = hostedChapter(['Alpha Scans', 'Beta TL']);
+
+  const renderer = await renderReader('c1');
+
+  await waitFor(() =>
+    expect(screenText(renderer)).toContain('Scan: Alpha Scans, Beta TL · via MangaDex'),
+  );
+  // Tanpa includes[] MangaDex cuma mengirim id grup, bukan namanya.
+  expect(requests[0].searchParams.getAll('includes[]')).toContain('scanlation_group');
+});
+
+test('still credits MangaDex when the chapter has no group', async () => {
+  hostedChapter([]);
+
+  const renderer = await renderReader('c1');
+
+  await waitFor(() => expect(screenText(renderer)).toContain('via MangaDex'));
+  expect(screenText(renderer)).not.toContain('Scan:');
+});
+
+test('credits the group on an external chapter too', async () => {
+  fakeProxy(() => ({ body: { data: rawChapter('c1', EXTERNAL_URL, ['MangaPlus']) } }));
+
+  const renderer = await renderReader('c1');
+
+  await waitFor(() => expect(screenText(renderer)).toContain('Scan: MangaPlus · via MangaDex'));
+});
+
+/** Buka chapter eksternal, lalu tanya WebView-nya: navigasi ke `url` diizinkan? */
+async function openExternalReader(externalUrl: string) {
+  fakeProxy(() => ({ body: { data: rawChapter('c1', externalUrl) } }));
+  const renderer = await renderReader('c1');
+  await waitFor(() => {
+    expect(renderer.root.findByType(WebView).props.source).toEqual({ uri: externalUrl });
+  });
+  const { onShouldStartLoadWithRequest } = renderer.root.findByType(WebView).props;
+
+  return (url: string): boolean => {
+    // Jest memakai `URL` Node, device memakai `URL` React Native yang
+    // membaca hostname secara berbeda. Pakai yang di device.
+    const NodeURL = globalThis.URL;
+    // eslint-disable-next-line @react-native/no-deep-imports -- tidak diekspor di top level
+    globalThis.URL = require('react-native/Libraries/Blob/URL').URL;
+    try {
+      return onShouldStartLoadWithRequest!({ url } as any);
+    } finally {
+      globalThis.URL = NodeURL;
+    }
+  };
+}
+
+test.each([
+  'https://www.tappytoon.com/en/chapters/1',
+  'https://tappytoon.com/',
+  'https://account.tappytoon.com:443/login?email=a@b.com',
+  'HTTPS://WWW.TAPPYTOON.COM/',
+])('allows the publisher to navigate to %s', async (url) => {
+  const allows = await openExternalReader('https://www.tappytoon.com/en/chapters/1');
+
+  expect(allows(url)).toBe(true);
+});
+
+test.each([
+  'https://spam.example/',
+  'https://eviltappytoon.com/',
+  'https://tappytoon.com.spam.example/',
+  'https://spam.example/x@tappytoon.com',
+  'https://spam.example/?r=a@tappytoon.com',
+  'https://spam.example\\@tappytoon.com/',
+  'about:blank',
+])('blocks a redirect to %s', async (url) => {
+  const allows = await openExternalReader('https://www.tappytoon.com/en/chapters/1');
+
+  expect(allows(url)).toBe(false);
+});
+
+test('does not treat a shared suffix like .co.jp as the publisher domain', async () => {
+  const allows = await openExternalReader('https://mangaplus.shueisha.co.jp/viewer/1');
+
+  expect(allows('https://www.shueisha.co.jp/')).toBe(true);
+  expect(allows('https://spam.co.jp/')).toBe(false);
 });

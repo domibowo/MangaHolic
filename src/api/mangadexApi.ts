@@ -126,7 +126,8 @@ export const mangadexApi = createApi({
     // Satu chapter saja. Dipakai Reader untuk cek `externalUrl` — feed cuma
     // mengembalikan 100 chapter pertama, jadi tidak bisa dipakai mencari.
     getChapter: builder.query<Chapter, string>({
-      query: (chapterId) => `/chapter/${chapterId}`,
+      query: (chapterId) =>
+        `/chapter/${chapterId}${buildMangaDexQuery({ 'includes[]': ['scanlation_group'] })}`,
       transformResponse: (response: RawEntityResponse<RawChapter>) => mapChapter(response.data),
       transformErrorResponse: normalizeError,
     }),
