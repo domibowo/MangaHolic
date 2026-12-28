@@ -1,7 +1,7 @@
-import { ArrowLeft, Bookmark } from 'lucide-react-native';
-import { useMemo, useRef } from 'react';
+import { ArrowLeft, ArrowUpDown, Bookmark } from 'lucide-react-native';
+import { useMemo, useRef, useState } from 'react';
 import { Animated, Image, Pressable, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 
 import { useGetMangaAggregateQuery, useGetMangaDetailQuery } from '../../api/mangadexApi';
@@ -20,12 +20,18 @@ interface ChapterRow {
   id: string;
   label: string;
   isUnavailable: boolean;
+  number: number;
 }
 
+/**
+ * Terbaru dulu, menurut nomor chapter saja. Urutan per volume tidak bisa
+ * dipakai: chapter terbaru biasanya belum punya volume (`none`).
+ */
 function flattenChapters(volumes: AggregateVolume[]): ChapterRow[] {
   const rows: ChapterRow[] = [];
   for (const volume of volumes) {
     for (const chapter of volume.chapters) {
+      const number = parseFloat(chapter.chapter);
       rows.push({
         id: chapter.id,
         label:
@@ -33,10 +39,12 @@ function flattenChapters(volumes: AggregateVolume[]): ChapterRow[] {
             ? `Chapter ${chapter.chapter}`
             : `Vol. ${volume.volume} Ch. ${chapter.chapter}`,
         isUnavailable: chapter.isUnavailable,
+        // Tanpa nomor (oneshot) dianggap paling awal.
+        number: Number.isNaN(number) ? -1 : number,
       });
     }
   }
-  return rows;
+  return rows.sort((a, b) => b.number - a.number);
 }
 
 export default function MangaDetailScreen({
@@ -52,11 +60,20 @@ export default function MangaDetailScreen({
   const { data: manga, isLoading: isMangaLoading, isError: isMangaError } =
     useGetMangaDetailQuery(mangaId);
   const { data: volumes } = useGetMangaAggregateQuery({ mangaId });
-  const chapters = useMemo(() => flattenChapters(volumes ?? []), [volumes]);
+  const [isOldestFirst, setIsOldestFirst] = useState(false);
+  const newestFirst = useMemo(() => flattenChapters(volumes ?? []), [volumes]);
+  const chapters = useMemo(
+    () => (isOldestFirst ? [...newestFirst].reverse() : newestFirst),
+    [isOldestFirst, newestFirst],
+  );
 
   const scrollY = useRef(new Animated.Value(0)).current;
+  const { top: insetTop } = useSafeAreaInsets();
+  // Header muncul sekaligus (tanpa fade) saat sisa cover sudah setinggi header.
+  // Fade sejak awal scroll membuat cover tembus di belakang judul.
+  const compactBarStart = HERO_HEIGHT - insetTop - COMPACT_BAR_HEIGHT;
   const compactBarOpacity = scrollY.interpolate({
-    inputRange: [0, HERO_HEIGHT - COMPACT_BAR_HEIGHT],
+    inputRange: [compactBarStart - 1, compactBarStart],
     outputRange: [0, 1],
     extrapolate: 'clamp',
   });
@@ -89,10 +106,10 @@ export default function MangaDetailScreen({
 
             <View className="px-md pt-md">
               {isMangaLoading ? (
-                <Text className="font-sans text-body-md text-ink-muted">Memuat...</Text>
+                <Text className="font-sans text-body-md text-ink-muted">Loading...</Text>
               ) : isMangaError || !manga ? (
                 <Text className="font-sans text-body-md text-ink-muted">
-                  Gagal memuat detail manga.
+                  Couldn't load manga details.
                 </Text>
               ) : (
                 <>
@@ -121,7 +138,19 @@ export default function MangaDetailScreen({
                     </Text>
                   ) : null}
 
-                  <Text className="mt-lg font-sans-semibold text-title text-ink">Chapter</Text>
+                  <View className="mt-lg flex-row items-center justify-between">
+                    <Text className="font-sans-semibold text-title text-ink">Chapter</Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => setIsOldestFirst((current) => !current)}
+                      hitSlop={8}
+                      className="flex-row items-center gap-xxs rounded-full border border-hairline bg-surface px-sm py-xxs active:bg-surface-soft">
+                      <ArrowUpDown color="#211f1c" size={14} />
+                      <Text className="font-sans-medium text-caption text-ink">
+                        {isOldestFirst ? 'Oldest first' : 'Newest first'}
+                      </Text>
+                    </Pressable>
+                  </View>
                 </>
               )}
             </View>
@@ -137,7 +166,7 @@ export default function MangaDetailScreen({
               {item.label}
             </Text>
             {item.isUnavailable ? (
-              <Text className="font-sans text-body-sm text-ink-faint">Tidak tersedia</Text>
+              <Text className="font-sans text-body-sm text-ink-faint">Unavailable</Text>
             ) : null}
           </Pressable>
         )}

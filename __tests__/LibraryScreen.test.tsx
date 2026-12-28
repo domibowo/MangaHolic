@@ -62,7 +62,7 @@ test('shows the empty state without calling the API when nothing is bookmarked',
 
   const { renderer } = await renderLibrary([]);
 
-  await waitFor(() => expect(screenText(renderer)).toContain('Belum ada manga yang di-bookmark'));
+  await waitFor(() => expect(screenText(renderer)).toContain('No bookmarked manga yet'));
   expect(requests).toHaveLength(0);
 });
 
@@ -80,7 +80,7 @@ test('removes a manga from the list as soon as its bookmark is removed', async (
     store.dispatch(removeBookmark(uuid(1)));
   });
   expect(titles(renderer)).toEqual([]);
-  await waitFor(() => expect(screenText(renderer)).toContain('Belum ada manga yang di-bookmark'));
+  await waitFor(() => expect(screenText(renderer)).toContain('No bookmarked manga yet'));
 });
 
 test('ignores stored ids that are not MangaDex ids, which would fail the whole request', async () => {
@@ -107,5 +107,5 @@ test('offers a retry when loading fails', async () => {
 
   const { renderer } = await renderLibrary([uuid(1)]);
 
-  await waitFor(() => expect(screenText(renderer)).toContain('Coba Lagi'));
+  await waitFor(() => expect(screenText(renderer)).toContain('Try again'));
 });

@@ -40,8 +40,8 @@ export default function LibraryScreen({ navigation }: LibraryStackScreenProps<'L
         isError={hasBookmarks && isError}
         onRetry={refetch}
         onPressManga={(mangaId) => navigation.navigate('MangaDetail', { mangaId })}
-        emptyMessage="Belum ada manga yang di-bookmark"
-        errorMessage="Gagal memuat library. Periksa koneksi internet lalu coba lagi."
+        emptyMessage="No bookmarked manga yet"
+        errorMessage="Couldn't load your library. Check your internet connection and try again."
         ListHeaderComponent={
           <Text className="px-md pb-sm pt-md font-heading text-heading-1 text-ink">Library</Text>
         }

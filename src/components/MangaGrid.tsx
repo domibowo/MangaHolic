@@ -56,7 +56,7 @@ export default function MangaGrid({
   onRetry,
   onPressManga,
   emptyMessage,
-  errorMessage = 'Gagal memuat manga. Periksa koneksi internet lalu coba lagi.',
+  errorMessage = "Couldn't load manga. Check your internet connection and try again.",
   ListHeaderComponent,
   stickyContent,
   contentContainerClassName = 'pb-xl',
@@ -97,7 +97,7 @@ export default function MangaGrid({
             <Text className="text-center font-sans text-body-md text-ink-muted">
               {errorMessage}
             </Text>
-            <Button label="Coba Lagi" variant="secondary" onPress={onRetry} className="mt-md" />
+            <Button label="Try again" variant="secondary" onPress={onRetry} className="mt-md" />
           </View>
         );
 

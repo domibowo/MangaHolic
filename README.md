@@ -11,7 +11,8 @@ workflow) and TypeScript on top of the [MangaDex API](https://api.mangadex.org/d
 
 - **Browse** the most followed manga, filtered by genre.
 - **Search** by title, with debounced input.
-- **Manga detail** with cover, authors, tags, synopsis and chapter list.
+- **Manga detail** with cover, authors, tags, synopsis and chapter list,
+  sortable newest or oldest first.
 - **Reader** with page-by-page and continuous scroll modes. Chapters that are
   only published on an official external site open in an in-app WebView.
   The Reader credits the scanlation group and MangaDex.
@@ -135,7 +136,6 @@ Android emulator.
 
 - Browse and Search stop at 20 results (no infinite scroll yet).
 - Manga with no English chapters show an empty chapter list without a message.
-- Chapters without a volume number are listed below all volumes.
 - There is no content rating filter.
 - On Android, `react-native-webview` allows a navigation if the domain check
   does not answer within 250 ms, so a redirect can slip through on a slow

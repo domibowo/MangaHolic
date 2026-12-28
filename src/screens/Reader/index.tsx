@@ -112,10 +112,10 @@ export default function ReaderScreen({ navigation, route }: DetailStackScreenPro
     return (
       <View className="flex-1 items-center justify-center bg-black px-lg">
         <Text className="text-center font-sans text-body-md text-on-dark">
-          Gagal memuat halaman chapter.
+          Couldn't load the chapter pages.
         </Text>
         <Button
-          label="Kembali"
+          label="Go back"
           variant="ghost"
           onPress={() => navigation.goBack()}
           className="mt-sm"

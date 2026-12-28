@@ -316,7 +316,7 @@ huruf per keyevent) dan hasilnya normal seperti disebut di atas.
       scrim gradient gelap seperti disebut DESIGN.md, supaya tidak perlu
       dependency baru (`react-native-linear-gradient`) untuk manfaat visual
       yang relatif kecil. Kedua tombol selalu terlihat (tidak ikut fade),
-      cuma compact bar di baliknya yang fade in/out.
+      cuma compact bar di baliknya yang muncul/hilang.
 - [x] Deskripsi/sinopsis (dari `getMangaDetail`) + daftar chapter (dari
       `getMangaAggregate`, bukan `getMangaFeed` — lebih ringan, sesuai
       catatan Milestone 2) — tiap baris `Vol. X Ch. Y`, chapter
@@ -466,6 +466,12 @@ Ch. 155 (halaman gambar).
 
 ## Milestone 10 — Polish & Fitur Lanjutan (backlog, belum diurutkan)
 
+- [x] Teks tampilan app dalam bahasa Inggris (catatan internal dan komentar
+      tetap bahasa Indonesia)
+- [x] MangaDetail: compact bar tidak lagi fade sejak awal scroll (cover tembus
+      di belakang judul). Sekarang muncul solid saat sisa cover sudah setinggi
+      bar (tinggi cover − inset atas − 56). Diverifikasi di simulator iPhone 17
+      Pro; **Android belum diuji di emulator** (hanya lewat Jest).
 - [x] Filter domain WebView bisa ditembus (akhiran nama domain, `.co.jp`, dan
       trik `@` di URL) — lihat [DECISIONS.md #015](./DECISIONS.md). Diuji
       lewat Jest; halaman resmi tetap termuat di simulator iOS. Di emulator
@@ -476,8 +482,12 @@ Ch. 155 (halaman gambar).
 - [x] Reader di iOS: indikator halaman "X / Y" tertutup Dynamic Island —
       overlay sekarang di dalam `SafeAreaView` (dulu `pt-xl` tetap).
       Diverifikasi di simulator iPhone 17 Pro dan emulator Android 16.
-- [ ] MangaDetail: chapter tanpa volume (biasanya yang terbaru) terurut di
-      bawah semua volume
+- [x] MangaDetail: chapter tanpa volume (biasanya yang terbaru) terurut di
+      bawah semua volume — sekarang diurutkan menurut nomor chapter
+      ([DECISIONS.md #016](./DECISIONS.md))
+- [x] MangaDetail: tombol "Newest first" / "Oldest first" di samping judul
+      Chapter. Diverifikasi di simulator iPhone 17 Pro; **Android belum diuji
+      di emulator.** Pilihan urutan belum disimpan.
 - [ ] Dark mode (NativeWind `dark:` variant)
 - [ ] Offline cache untuk chapter yang sudah dibaca
 - [ ] App icon & splash screen sesuai DESIGN.md

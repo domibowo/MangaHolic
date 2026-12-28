@@ -33,7 +33,7 @@ export default function BrowseScreen({ navigation }: BrowseStackScreenProps<'Bro
         isError={isError}
         onRetry={refetch}
         onPressManga={(mangaId) => navigation.navigate('MangaDetail', { mangaId })}
-        emptyMessage="Tidak ada manga untuk genre ini."
+        emptyMessage="No manga in this genre."
         ListHeaderComponent={
           <Text className="px-md pb-sm pt-md font-heading text-heading-1 text-ink">
             Mangaholic
@@ -46,7 +46,7 @@ export default function BrowseScreen({ navigation }: BrowseStackScreenProps<'Bro
               showsHorizontalScrollIndicator={false}
               contentContainerClassName="gap-xs px-md">
               <Chip
-                label="Semua"
+                label="All"
                 selected={selectedTagId === null}
                 onPress={() => setSelectedTagId(null)}
               />

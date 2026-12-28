@@ -40,8 +40,8 @@ export default function SearchScreen({ navigation }: SearchStackScreenProps<'Sea
         onPressManga={(mangaId) => navigation.navigate('MangaDetail', { mangaId })}
         emptyMessage={
           hasQuery
-            ? `Tidak ada hasil untuk "${debouncedQuery}".`
-            : 'Ketik judul manga untuk mulai mencari.'
+            ? `No results for "${debouncedQuery}".`
+            : 'Type a manga title to start searching.'
         }
         stickyContent={
           // Search-input jadi "header" screen (lihat DESIGN.md § Navigasi) —
@@ -54,7 +54,7 @@ export default function SearchScreen({ navigation }: SearchStackScreenProps<'Sea
               <TextInput
                 value={queryText}
                 onChangeText={setQueryText}
-                placeholder="Cari judul manga..."
+                placeholder="Search manga titles..."
                 placeholderTextColor="#b3aca0"
                 className="flex-1 font-sans text-body-md text-ink"
                 autoFocus

@@ -515,3 +515,21 @@ situs; diterima karena `externalUrl` berasal dari situs penerbit resmi.
 **Batas di Android:** `react-native-webview` hanya menunggu jawaban
 `onShouldStartLoadWithRequest` 250 ms; lewat dari itu navigasi **diizinkan**.
 Filter ini mengurangi redirect spam, bukan jaminan.
+
+---
+
+## 016 — Daftar chapter diurutkan menurut nomor chapter, bukan per volume
+
+**Tanggal:** 2026-12-28
+**Status:** Diterapkan
+
+**Konteks:** `/aggregate` mengelompokkan chapter per volume. Chapter terbaru
+biasanya belum punya volume (`none`) dan dulu jatuh ke paling bawah (Tsukimichi:
+Ch. 115–122 di bawah Vol. 1), sehingga urutan "Terlama dulu" akan dimulai dari
+chapter terbaru.
+
+**Keputusan:** ratakan semua volume lalu urutkan menurut nomor chapter. Chapter
+tanpa nomor (oneshot) dianggap paling awal.
+
+**Trade-off yang diterima:** manga yang penomorannya mulai dari 1 lagi di tiap
+volume akan tercampur antar volume. Jarang, dan label tetap menyebut volumenya.
