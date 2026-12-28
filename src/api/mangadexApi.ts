@@ -51,6 +51,9 @@ function normalizeError(error: FetchBaseQueryError): NormalizedApiError {
   };
 }
 
+/** Batas `limit` MangaDex per request di `/manga`. */
+const MANGA_IDS_PER_REQUEST = 100;
+
 export const mangadexApi = createApi({
   reducerPath: 'mangadexApi',
   baseQuery: fetchBaseQuery({
@@ -78,6 +81,30 @@ export const mangadexApi = createApi({
       transformErrorResponse: normalizeError,
     }),
 
+    // Ambil beberapa manga sekaligus berdasar id (dipakai Library). Urutan
+    // hasil MangaDex tidak mengikuti urutan `ids` — pemanggil yang mengurutkan.
+    getMangaByIds: builder.query<MangaListItem[], string[]>({
+      async queryFn(ids, _api, _extraOptions, baseQuery) {
+        const items: MangaListItem[] = [];
+        for (let start = 0; start < ids.length; start += MANGA_IDS_PER_REQUEST) {
+          const batch = ids.slice(start, start + MANGA_IDS_PER_REQUEST);
+          const result = await baseQuery(
+            `/manga${buildMangaDexQuery({
+              limit: batch.length,
+              'ids[]': batch,
+              'includes[]': ['cover_art'],
+            })}`,
+          );
+          if (result.error) {
+            return { error: result.error };
+          }
+          const response = result.data as RawCollectionResponse<RawManga>;
+          items.push(...response.data.map(mapMangaListItem));
+        }
+        return { data: items };
+      },
+    }),
+
     getMangaDetail: builder.query<Manga, string>({
       query: (mangaId) =>
         `/manga/${mangaId}${buildMangaDexQuery({ 'includes[]': ['cover_art', 'author', 'artist'] })}`,
@@ -93,6 +120,15 @@ export const mangadexApi = createApi({
         })}`,
       transformResponse: (response: RawCollectionResponse<RawChapter>) =>
         response.data.map(mapChapter),
+      transformErrorResponse: normalizeError,
+    }),
+
+    // Satu chapter saja. Dipakai Reader untuk cek `externalUrl` — feed cuma
+    // mengembalikan 100 chapter pertama, jadi tidak bisa dipakai mencari.
+    getChapter: builder.query<Chapter, string>({
+      query: (chapterId) =>
+        `/chapter/${chapterId}${buildMangaDexQuery({ 'includes[]': ['scanlation_group'] })}`,
+      transformResponse: (response: RawEntityResponse<RawChapter>) => mapChapter(response.data),
       transformErrorResponse: normalizeError,
     }),
 
@@ -143,8 +179,10 @@ export const mangadexApi = createApi({
 
 export const {
   useSearchMangaQuery,
+  useGetMangaByIdsQuery,
   useGetMangaDetailQuery,
   useGetMangaFeedQuery,
+  useGetChapterQuery,
   useGetMangaAggregateQuery,
   useGetAtHomeServerQuery,
   useGetCoverFileNameQuery,

@@ -1,97 +1,152 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# Mangaholic
 
-# Getting Started
+A manga reader for Android and iOS, built with React Native CLI (bare
+workflow) and TypeScript on top of the [MangaDex API](https://api.mangadex.org/docs).
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+| Browse | Search | Detail | Library |
+|---|---|---|---|
+| <img src="docs/screenshots/browse.png" width="200" alt="Browse screen with genre filter chips"> | <img src="docs/screenshots/search.png" width="200" alt="Search results for Frieren"> | <img src="docs/screenshots/detail.png" width="200" alt="Manga detail screen"> | <img src="docs/screenshots/library.png" width="200" alt="Library with bookmarked manga"> |
 
-## Step 1: Start Metro
+## Features
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+- **Browse** the most followed manga, filtered by genre.
+- **Search** by title, with debounced input.
+- **Manga detail** with cover, authors, tags, synopsis and chapter list.
+- **Reader** with page-by-page and continuous scroll modes. Chapters that are
+  only published on an official external site open in an in-app WebView.
+  The Reader credits the scanlation group and MangaDex.
+- **Library** of bookmarked manga, stored on the device.
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+## Tech stack
 
-```sh
-# Using npm
-npm start
+| Concern | Choice |
+|---|---|
+| App | React Native 0.87 (CLI, no Expo), React 19, TypeScript |
+| Data fetching and cache | Redux Toolkit Query |
+| Local state | Redux Toolkit, redux-persist, react-native-mmkv |
+| Navigation | React Navigation (bottom tabs, native stack) |
+| Styling | NativeWind (Tailwind), lucide icons |
+| Proxy | Cloudflare Worker ([mangadex-proxy](https://github.com/domibowo/mangadex-proxy)) |
+| Tests | Jest, react-test-renderer |
 
-# OR using Yarn
+## Architecture
+
+```
+Screens ──► RTK Query (src/api) ──► Cloudflare Worker ──► api.mangadex.org
+   │                                                  └─► uploads.mangadex.org
+   └──────► librarySlice (src/store) ──► MMKV
+```
+
+- `src/api` is the only layer that touches the network. It maps raw MangaDex
+  responses to the app's own types, so screens never see the API's shape.
+- Server data stays in the RTK Query cache. Only bookmarks are persisted.
+- Components receive props only; screens own data and navigation.
+
+```
+src/
+├── api/          RTK Query endpoints, response mappers
+├── components/   Reusable UI
+├── navigation/   Tab and stack navigators
+├── screens/      Browse, Search, Library, MangaDetail, Reader
+├── store/        Redux store, bookmarks, MMKV adapter
+└── types/        Domain types
+```
+
+## Why there is a proxy
+
+MangaDex is blocked by DNS in Indonesia, so a direct request from a phone
+fails. That applies to the API and also to the cover image CDN, which only
+showed up once covers stayed blank. All API and cover requests therefore go
+through a small Cloudflare Worker that forwards `GET` requests and caches the
+responses at the edge.
+
+The trade-off: the app now depends on that Worker being up.
+
+## Problems worth a look
+
+- **Chapters came out in the wrong order.** JavaScript iterates integer-like
+  object keys (`"25"`) before others (`"113.2"`), whatever order the API sent.
+  Chapters are now sorted explicitly.
+- **Chapters past 100 broke.** The chapter feed is paginated, so the Reader
+  could not find later chapters in it. It now fetches the chapter by id.
+- **An official reader site redirected to spam.** WebView navigation is
+  restricted to the publisher's domain. React Native's `URL` reads
+  `https://spam.example/x@publisher.com` as `publisher.com`, so the hostname is
+  parsed by the app instead.
+- **iOS swipe-back fought page swiping.** The back gesture is disabled on the
+  Reader only.
+
+The full decision log is in [DECISIONS.md](./DECISIONS.md) (in Indonesian).
+
+## Getting started
+
+Requirements: Node 22.11 or newer, Yarn 1, and the
+[React Native environment](https://reactnative.dev/docs/set-up-your-environment)
+for Android Studio and/or Xcode.
+
+```bash
+yarn install
+```
+
+```bash
 yarn start
 ```
 
-## Step 2: Build and run your app
+Android, with an emulator or device connected:
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
-
-### Android
-
-```sh
-# Using npm
-npm run android
-
-# OR using Yarn
+```bash
 yarn android
 ```
 
-### iOS
+iOS (install the pods once, and again after native dependencies change):
 
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
-```sh
-bundle install
+```bash
+bundle install && (cd ios && bundle exec pod install)
 ```
 
-Then, and every time you update your native dependencies, run:
-
-```sh
-bundle exec pod install
-```
-
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-```sh
-# Using npm
-npm run ios
-
-# OR using Yarn
+```bash
 yarn ios
 ```
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+The proxy URL is set in [`src/api/config.ts`](./src/api/config.ts). To run your
+own, deploy [mangadex-proxy](https://github.com/domibowo/mangadex-proxy) and
+change that value.
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+## Checks
 
-## Step 3: Modify your app
+```bash
+yarn test
+```
 
-Now that you have successfully run the app, let's make changes!
+```bash
+yarn lint
+```
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
+```bash
+yarn tsc --noEmit
+```
 
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
+Screen tests run against the real Redux store, with only `fetch` faked.
 
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
+## Status and known limitations
 
-## Congratulations! :tada:
+The manga MVP is feature complete. It was built and checked on an Android
+emulator; the Library screen and the latest Reader changes have so far only
+been checked on the iOS Simulator.
 
-You've successfully run and modified your React Native App. :partying_face:
+- Browse and Search stop at 20 results (no infinite scroll yet).
+- Manga with no English chapters show an empty chapter list without a message.
+- Chapters without a volume number are listed below all volumes.
+- There is no content rating filter.
+- The library needs a connection to display, since only ids are stored.
+- App icon, splash screen, dark mode and release signing are not done.
 
-### Now what?
+The roadmap is in [TODO.md](./TODO.md), the design tokens in
+[DESIGN.md](./DESIGN.md).
 
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
+## Credits
 
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+Manga data, covers and pages come from [MangaDex](https://mangadex.org) and the
+scanlation groups that upload there. All manga and artwork belong to their
+respective authors and publishers, including what appears in the screenshots.
+This is a non-commercial portfolio project, not affiliated with MangaDex.

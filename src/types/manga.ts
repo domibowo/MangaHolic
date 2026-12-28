@@ -34,6 +34,11 @@ export interface Chapter {
   /** Chapter tidak punya halaman di MangaDex — dibaca via link eksternal (mis. MangaPlus/Viz), bukan `/at-home/server`. */
   externalUrl: string | null;
   pageCount: number;
+  /**
+   * Nama grup scanlation. Wajib ditampilkan saat chapter dibaca (kebijakan
+   * MangaDex). Hanya terisi kalau request memakai `includes[]=scanlation_group`.
+   */
+  scanlationGroups: string[];
 }
 
 export interface AggregateChapter {

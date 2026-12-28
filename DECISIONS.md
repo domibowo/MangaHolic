@@ -453,3 +453,61 @@ sumber bug (ambigu dengan gestur paging). **Perlu verifikasi lapangan**:
 belum ada akses Xcode/simulator iOS di lingkungan kerja Claude untuk
 sesi ini, jadi fix ini diturunkan murni dari pemahaman API React
 Navigation + gejala yang dilaporkan user, bukan hasil pengujian langsung.
+
+---
+
+## 013 — Reader mengambil satu chapter lewat `GET /chapter/{id}`
+
+**Tanggal:** 2026-12-28
+**Status:** Diterapkan (bugfix)
+
+**Konteks:** Reader perlu `externalUrl` sebuah chapter sebelum memuat
+halaman. Sebelumnya dicari di hasil `/manga/{id}/feed`, yang dibatasi 100
+chapter per request — chapter di luar itu tidak ditemukan.
+
+**Keputusan:** ambil chapter itu saja lewat `GET /chapter/{id}`
+(`getChapter`). Halaman baru diminta setelah data chapter berhasil dimuat;
+kalau gagal, Reader menampilkan error, bukan menebak.
+
+**Alternatif:** paginasi seluruh feed — beberapa request untuk manga panjang
+(Berserk 400+ chapter) hanya demi satu field.
+
+**Catatan:** `getMangaFeed` sekarang tidak dipakai screen mana pun.
+
+---
+
+## 014 — Library mengambil data manga dari API berdasar id
+
+**Tanggal:** 2026-12-28
+**Status:** Diterapkan
+
+**Keputusan:** `librarySlice` tetap hanya menyimpan id. Library mengambil
+judul/cover/status lewat `GET /manga?ids[]=...` (`getMangaByIds`), per 100 id.
+
+**Alasan:** bookmark yang sudah tersimpan langsung jalan tanpa migrasi state,
+dan data selalu terbaru.
+
+**Trade-off yang diterima:** Library tidak bisa tampil tanpa internet. Kalau
+offline cache (Milestone 10) dikerjakan, pertimbangkan menyimpan metadata
+ringkas saat bookmark.
+
+---
+
+## 015 — Pengecekan domain WebView di-parse sendiri (`utils/isSameSite`)
+
+**Tanggal:** 2026-12-28
+**Status:** Diterapkan (bugfix keamanan, melengkapi #010)
+
+**Konteks:** filter lama punya tiga celah: `eviltappytoon.com` lolos sebagai
+`tappytoon.com`; `mangaplus.shueisha.co.jp` membuka semua domain `.co.jp`; dan
+`URL.hostname` milik React Native (regex) membaca
+`https://spam.example/x@tappytoon.com` sebagai `tappytoon.com`. Celah ketiga
+tidak muncul di Jest karena Jest memakai `URL` Node.
+
+**Keputusan:** parse hostname sendiri, cocokkan domain persis atau subdomain
+(dengan titik), dan perlakukan `co.jp`, `com.au`, dst. sebagai akhiran bersama.
+URL yang tidak bisa dibaca ditolak.
+
+**Trade-off yang diterima:** daftar akhiran bersama cuma heuristik, bukan
+Public Suffix List. Host bersama seperti `blogspot.com` masih dianggap satu
+situs; diterima karena `externalUrl` berasal dari situs penerbit resmi.
