@@ -471,7 +471,7 @@ Ch. 155 (halaman gambar).
 - [x] MangaDetail: compact bar tidak lagi fade sejak awal scroll (cover tembus
       di belakang judul). Sekarang muncul solid saat sisa cover sudah setinggi
       bar (tinggi cover − inset atas − 56). Diverifikasi di simulator iPhone 17
-      Pro; **Android belum diuji di emulator** (hanya lewat Jest).
+      Pro dan emulator Android 16.
 - [x] Filter domain WebView bisa ditembus (akhiran nama domain, `.co.jp`, dan
       trik `@` di URL) — lihat [DECISIONS.md #015](./DECISIONS.md). Diuji
       lewat Jest; halaman resmi tetap termuat di simulator iOS. Di emulator
@@ -486,8 +486,8 @@ Ch. 155 (halaman gambar).
       bawah semua volume — sekarang diurutkan menurut nomor chapter
       ([DECISIONS.md #016](./DECISIONS.md))
 - [x] MangaDetail: tombol "Newest first" / "Oldest first" di samping judul
-      Chapter. Diverifikasi di simulator iPhone 17 Pro; **Android belum diuji
-      di emulator.** Pilihan urutan belum disimpan.
+      Chapter. Diverifikasi di simulator iPhone 17 Pro dan emulator Android 16.
+      Pilihan urutan belum disimpan.
 - [ ] Dark mode (NativeWind `dark:` variant)
 - [ ] Offline cache untuk chapter yang sudah dibaca
 - [ ] App icon & splash screen sesuai DESIGN.md
