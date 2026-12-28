@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useSearchMangaQuery } from '../../api/mangadexApi';
 import MangaGrid from '../../components/MangaGrid';
+import { useMangaSearch } from '../../hooks/useMangaSearch';
 import type { SearchStackScreenProps } from '../../navigation/types';
 
 const DEBOUNCE_MS = 400;
@@ -20,12 +20,7 @@ export default function SearchScreen({ navigation }: SearchStackScreenProps<'Sea
 
   const hasQuery = debouncedQuery.length > 0;
 
-  const {
-    data: mangaList,
-    isLoading,
-    isError,
-    refetch,
-  } = useSearchMangaQuery({ title: debouncedQuery, limit: 20 }, { skip: !hasQuery });
+  const results = useMangaSearch({ title: debouncedQuery }, { skip: !hasQuery });
 
   return (
     <SafeAreaView className="flex-1 bg-canvas" edges={['top']}>
@@ -33,10 +28,11 @@ export default function SearchScreen({ navigation }: SearchStackScreenProps<'Sea
         // Belum ada query (`hasQuery` false) — jangan tampilkan state
         // loading/error dari hook (query di-skip juga lewat RTK Query),
         // cuma prompt "ketik dulu" lewat emptyMessage di bawah.
-        data={hasQuery ? mangaList : []}
-        isLoading={hasQuery && isLoading}
-        isError={hasQuery && isError}
-        onRetry={refetch}
+        {...results}
+        data={hasQuery ? results.data : []}
+        isLoading={hasQuery && results.isLoading}
+        isError={hasQuery && results.isError}
+        resetKey={debouncedQuery}
         onPressManga={(mangaId) => navigation.navigate('MangaDetail', { mangaId })}
         emptyMessage={
           hasQuery

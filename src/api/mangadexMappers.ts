@@ -145,6 +145,12 @@ export function buildCoverUrl(mangaId: string, fileName: string | null): string 
   return `${MANGADEX_PROXY_BASE_URL}/covers/${mangaId}/${fileName}`;
 }
 
+/** Versi 512px buatan MangaDex: card grid tidak butuh gambar asli yang bisa MB-an. */
+function buildThumbnailUrl(mangaId: string, fileName: string | null): string | null {
+  const original = buildCoverUrl(mangaId, fileName);
+  return original && `${original}.512.jpg`;
+}
+
 function mapPeopleByType(relationships: RawRelationship[], type: 'author' | 'artist'): Author[] {
   return relationships
     .filter((r) => r.type === type && typeof r.attributes?.name === 'string')
@@ -155,7 +161,7 @@ export function mapMangaListItem(raw: RawManga): MangaListItem {
   return {
     id: raw.id,
     title: pickTitle(raw.attributes.title ?? {}, raw.attributes.altTitles ?? []),
-    coverUrl: buildCoverUrl(raw.id, findCoverFileName(raw.relationships ?? [])),
+    coverUrl: buildThumbnailUrl(raw.id, findCoverFileName(raw.relationships ?? [])),
     status: raw.attributes.status,
     tags: (raw.attributes.tags ?? []).map(mapTag),
   };
@@ -164,6 +170,8 @@ export function mapMangaListItem(raw: RawManga): MangaListItem {
 export function mapManga(raw: RawManga): Manga {
   return {
     ...mapMangaListItem(raw),
+    // Cover besar di halaman detail tetap pakai gambar asli.
+    coverUrl: buildCoverUrl(raw.id, findCoverFileName(raw.relationships ?? [])),
     description: pickLocalized(raw.attributes.description),
     authors: mapPeopleByType(raw.relationships ?? [], 'author'),
     artists: mapPeopleByType(raw.relationships ?? [], 'artist'),

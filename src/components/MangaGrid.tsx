@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { ActivityIndicator, FlatList, Text, View } from 'react-native';
 import type { ReactElement } from 'react';
 
@@ -45,6 +45,13 @@ interface MangaGridProps {
    */
   stickyContent?: ReactElement;
   contentContainerClassName?: string;
+  /** Dipanggil saat scroll mendekati akhir, untuk memuat halaman berikutnya. */
+  onEndReached?: () => void;
+  isLoadingMore?: boolean;
+  hasLoadMoreError?: boolean;
+  onRetryLoadMore?: () => void;
+  /** Saat berubah (ganti genre / kata kunci), grid kembali ke paling atas. */
+  resetKey?: string;
 }
 
 // Dipakai bersama Browse (Milestone 5) & Search (Milestone 6) supaya card
@@ -60,7 +67,20 @@ export default function MangaGrid({
   ListHeaderComponent,
   stickyContent,
   contentContainerClassName = 'pb-xl',
+  onEndReached,
+  isLoadingMore,
+  hasLoadMoreError,
+  onRetryLoadMore,
+  resetKey,
 }: MangaGridProps) {
+  const listRef = useRef<FlatList<ListEntry>>(null);
+
+  // Tanpa ini, user yang sudah scroll jauh mendarat di dasar hasil yang baru,
+  // lalu halaman berikutnya langsung ikut dimuat.
+  useEffect(() => {
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [resetKey]);
+
   const listData: ListEntry[] = useMemo(() => {
     let body: ListEntry[];
     if (isLoading) {
@@ -122,9 +142,31 @@ export default function MangaGrid({
     }
   }
 
+  let footer: ReactElement | undefined;
+  if (isLoadingMore) {
+    footer = (
+      <View className="items-center py-md">
+        <ActivityIndicator color="#211f1c" />
+      </View>
+    );
+  } else if (hasLoadMoreError) {
+    footer = (
+      <View className="items-center px-md py-md">
+        <Text className="font-sans text-body-sm text-ink-muted">Couldn't load more.</Text>
+        <Button label="Try again" variant="secondary" onPress={onRetryLoadMore} className="mt-xs" />
+      </View>
+    );
+  }
+
   return (
     <FlatList
+      ref={listRef}
       data={listData}
+      onEndReached={onEndReached}
+      onEndReachedThreshold={1}
+      // Tanpa ini, tap pertama saat keyboard terbuka cuma menutup keyboard.
+      keyboardShouldPersistTaps="handled"
+      ListFooterComponent={footer}
       keyExtractor={(item, index) => (item.type === 'row' ? item.row.key : `${item.type}-${index}`)}
       renderItem={renderItem}
       ListHeaderComponent={ListHeaderComponent}

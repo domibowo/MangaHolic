@@ -533,3 +533,41 @@ tanpa nomor (oneshot) dianggap paling awal.
 
 **Trade-off yang diterima:** manga yang penomorannya mulai dari 1 lagi di tiap
 volume akan tercampur antar volume. Jarang, dan label tetap menyebut volumenya.
+
+---
+
+## 017 — Infinite scroll memakai `infiniteQuery` RTK Query
+
+**Tanggal:** 2026-12-28
+**Status:** Diterapkan
+
+**Konteks:** Browse dan Search berhenti di 20 manga pertama.
+
+**Keputusan:** `searchManga` menjadi `infiniteQuery` (offset naik per 20,
+berhenti di `total` atau 10.000, batas MangaDex). Logika bersama Browse dan
+Search ada di `src/hooks/useMangaSearch.ts`. Manga yang muncul di dua halaman
+dibuang berdasar id, karena urutan "paling banyak di-follow" bisa bergeser di
+antara dua request. Tidak digabung manual lewat `merge` / state lokal: lebih
+banyak kode sendiri untuk hal yang sudah disediakan library.
+
+**Trade-off yang diterima:** semua halaman yang sudah dimuat disimpan di
+memori selama layar memakainya. Tipe hook RTK Query 2.12 tidak membuka
+`isFetchNextPageError`, jadi kegagalan halaman lanjutan disimpulkan dari
+`isError` saat data pencarian yang sama sudah ada.
+
+---
+
+## 018 — Grid memakai thumbnail cover 512px, detail memakai gambar asli
+
+**Tanggal:** 2026-12-28
+**Status:** Diterapkan
+
+**Konteks:** card grid memuat cover asli (contoh: 0,3–2,2 MB per gambar);
+dengan infinite scroll, cover masih kosong lama setelah scroll cepat.
+
+**Keputusan:** `mapMangaListItem` memakai `<file>.512.jpg` (110–270 KB pada
+contoh yang sama). `mapManga` tetap memakai file asli untuk cover besar di
+MangaDetail. Screen dan component tidak perlu tahu bedanya.
+
+**Trade-off yang diterima:** di layar 3x, card sedikit lebih lebar dari 512px
+sehingga gambar diperbesar tipis.

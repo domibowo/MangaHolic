@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useGetMangaTagsQuery, useSearchMangaQuery } from '../../api/mangadexApi';
+import { useGetMangaTagsQuery } from '../../api/mangadexApi';
 import Chip, { type ChipTone } from '../../components/Chip';
 import MangaGrid from '../../components/MangaGrid';
+import { useMangaSearch } from '../../hooks/useMangaSearch';
 import type { BrowseStackScreenProps } from '../../navigation/types';
 
 const CHIP_TONES: ChipTone[] = ['teal', 'coral', 'rose', 'sky'];
@@ -15,23 +16,15 @@ export default function BrowseScreen({ navigation }: BrowseStackScreenProps<'Bro
   const { data: tags } = useGetMangaTagsQuery();
   const genreTags = useMemo(() => (tags ?? []).filter((tag) => tag.group === 'genre'), [tags]);
 
-  const {
-    data: mangaList,
-    isLoading,
-    isError,
-    refetch,
-  } = useSearchMangaQuery({
-    limit: 20,
+  const results = useMangaSearch({
     includedTags: selectedTagId ? [selectedTagId] : undefined,
   });
 
   return (
     <SafeAreaView className="flex-1 bg-canvas" edges={['top']}>
       <MangaGrid
-        data={mangaList}
-        isLoading={isLoading}
-        isError={isError}
-        onRetry={refetch}
+        {...results}
+        resetKey={selectedTagId ?? 'all'}
         onPressManga={(mangaId) => navigation.navigate('MangaDetail', { mangaId })}
         emptyMessage="No manga in this genre."
         ListHeaderComponent={

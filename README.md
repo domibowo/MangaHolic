@@ -9,8 +9,8 @@ workflow) and TypeScript on top of the [MangaDex API](https://api.mangadex.org/d
 
 ## Features
 
-- **Browse** the most followed manga, filtered by genre.
-- **Search** by title, with debounced input.
+- **Browse** the most followed manga, filtered by genre, with infinite scroll.
+- **Search** by title, with debounced input and infinite scroll.
 - **Manga detail** with cover, authors, tags, synopsis and chapter list,
   sortable newest or oldest first.
 - **Reader** with page-by-page and continuous scroll modes. Chapters that are
@@ -47,6 +47,7 @@ Screens ──► RTK Query (src/api) ──► Cloudflare Worker ──► api.
 src/
 ├── api/          RTK Query endpoints, response mappers
 ├── components/   Reusable UI
+├── hooks/        Hooks shared between screens
 ├── navigation/   Tab and stack navigators
 ├── screens/      Browse, Search, Library, MangaDetail, Reader
 ├── store/        Redux store, bookmarks, MMKV adapter
@@ -134,7 +135,6 @@ Screen tests run against the real Redux store, with only `fetch` faked.
 The manga MVP is feature complete and was checked on the iOS Simulator and an
 Android emulator.
 
-- Browse and Search stop at 20 results (no infinite scroll yet).
 - Manga with no English chapters show an empty chapter list without a message.
 - There is no content rating filter.
 - On Android, `react-native-webview` allows a navigation if the domain check

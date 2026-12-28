@@ -24,6 +24,17 @@ interface RawCollectionResponse<T> {
   result: string;
   response: 'collection';
   data: T[];
+  total: number;
+}
+
+export interface MangaSearchArgs {
+  title?: string;
+  includedTags?: string[];
+}
+
+interface MangaPage {
+  items: MangaListItem[];
+  total: number;
 }
 
 interface RawEntityResponse<T> {
@@ -53,6 +64,9 @@ function normalizeError(error: FetchBaseQueryError): NormalizedApiError {
 
 /** Batas `limit` MangaDex per request di `/manga`. */
 const MANGA_IDS_PER_REQUEST = 100;
+const MANGA_PAGE_SIZE = 20;
+/** MangaDex menolak request dengan `offset + limit` di atas ini. */
+const MANGADEX_MAX_RESULTS = 10000;
 
 export const mangadexApi = createApi({
   reducerPath: 'mangadexApi',
@@ -60,15 +74,19 @@ export const mangadexApi = createApi({
     baseUrl: MANGADEX_PROXY_BASE_URL,
   }),
   endpoints: (builder) => ({
-    searchManga: builder.query<
-      MangaListItem[],
-      { title?: string; limit?: number; offset?: number; includedTags?: string[] }
-    >({
-      query: ({ title, limit = 20, offset = 0, includedTags }) =>
+    searchManga: builder.infiniteQuery<MangaPage, MangaSearchArgs, number>({
+      infiniteQueryOptions: {
+        initialPageParam: 0,
+        getNextPageParam: (lastPage, _allPages, offset) => {
+          const next = offset + MANGA_PAGE_SIZE;
+          return next < Math.min(lastPage.total, MANGADEX_MAX_RESULTS) ? next : undefined;
+        },
+      },
+      query: ({ queryArg: { title, includedTags }, pageParam }) =>
         `/manga${buildMangaDexQuery({
           title,
-          limit,
-          offset,
+          limit: MANGA_PAGE_SIZE,
+          offset: pageParam,
           'includes[]': ['cover_art'],
           'includedTags[]': includedTags,
           // Tanpa query judul (mode "populer" di Browse), urutkan dari yang
@@ -76,8 +94,10 @@ export const mangadexApi = createApi({
           // diisi (hasil pencarian judul urut relevansi bawaan).
           'order[followedCount]': title ? undefined : 'desc',
         })}`,
-      transformResponse: (response: RawCollectionResponse<RawManga>) =>
-        response.data.map(mapMangaListItem),
+      transformResponse: (response: RawCollectionResponse<RawManga>) => ({
+        items: response.data.map(mapMangaListItem),
+        total: response.total,
+      }),
       transformErrorResponse: normalizeError,
     }),
 
@@ -178,7 +198,7 @@ export const mangadexApi = createApi({
 });
 
 export const {
-  useSearchMangaQuery,
+  useSearchMangaInfiniteQuery,
   useGetMangaByIdsQuery,
   useGetMangaDetailQuery,
   useGetMangaFeedQuery,

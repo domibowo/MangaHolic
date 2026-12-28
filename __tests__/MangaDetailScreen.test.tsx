@@ -6,6 +6,7 @@ import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import MangaDetailScreen from '../src/screens/MangaDetail';
+import { MANGADEX_PROXY_BASE_URL } from '../src/api/config';
 import {
   createTestStore,
   fakeProxy,
@@ -50,7 +51,7 @@ function detailReply(url: URL) {
           status: 'ongoing',
           tags: [],
         },
-        relationships: [],
+        relationships: [{ id: 'a1', type: 'cover_art', attributes: { fileName: 'cover.jpg' } }],
       },
     },
   };
@@ -142,6 +143,14 @@ const NEWEST_FIRST = [
   'Vol. 1 Ch. 2',
   'Vol. 1 Ch. 1',
 ];
+
+test('keeps the original cover upload for the large hero image', async () => {
+  const renderer = await renderDetail(62);
+
+  const [hero] = renderer.root.findAll((node) => typeof node.props.source?.uri === 'string');
+
+  expect(hero.props.source.uri).toBe(`${MANGADEX_PROXY_BASE_URL}/covers/m1/cover.jpg`);
+});
 
 test('lists the newest chapter first, including ones that have no volume yet', async () => {
   const renderer = await renderDetail(62);

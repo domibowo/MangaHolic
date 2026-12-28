@@ -488,6 +488,18 @@ Ch. 155 (halaman gambar).
 - [x] MangaDetail: tombol "Newest first" / "Oldest first" di samping judul
       Chapter. Diverifikasi di simulator iPhone 17 Pro dan emulator Android 16.
       Pilihan urutan belum disimpan.
+- [x] Browse & Search: infinite scroll, 20 manga per halaman
+      ([DECISIONS.md #017](./DECISIONS.md)). Ganti genre atau kata kunci
+      kembali ke atas; gagal memuat halaman lanjutan menampilkan "Try again"
+      tanpa menghapus yang sudah tampil. Diverifikasi di simulator iPhone 17
+      Pro dan emulator Android 16 ("Try again" diuji di Android dengan
+      jaringan diputus).
+- [x] Grid memakai thumbnail `.512.jpg`, bukan cover asli yang lambat muncul
+      saat scroll cepat ([DECISIONS.md #018](./DECISIONS.md)). Diverifikasi di
+      emulator Android 16.
+- [x] Search: selama keyboard terbuka, tap pertama dulu cuma menutup keyboard;
+      sekarang langsung mengenai card atau "Try again". Card diverifikasi di
+      emulator Android 16.
 - [ ] Dark mode (NativeWind `dark:` variant)
 - [ ] Offline cache untuk chapter yang sudah dibaca
 - [ ] App icon & splash screen sesuai DESIGN.md
