@@ -442,17 +442,35 @@ item polish Milestone 10 (deteksi/pesan khusus untuk kasus ini perlu
 riset lebih lanjut, MangaDex tidak expose flag eksplisit untuk ini di
 level metadata chapter).
 
+**Bug diperbaiki — chapter di atas 100:** Reader mencari metadata chapter di
+`/manga/{id}/feed`, yang cuma mengembalikan 100 chapter pertama. Di luar itu
+`externalUrl` tidak terbaca, jadi chapter simulpub diperlakukan seperti
+chapter biasa. Sekarang Reader memakai `GET /chapter/{id}`
+([DECISIONS.md #013](./DECISIONS.md)). Test di
+`__tests__/ReaderScreen.test.tsx`; diverifikasi di simulator iOS dengan
+My Dress-Up Darling Ch. 115.5 (terbuka di WebView) dan Chained Soldier
+Ch. 155 (halaman gambar).
+
 ## Milestone 9 — Screen Library
 
-- [ ] Judul inline (tanpa header terpisah, sama seperti Browse)
-- [ ] List bookmark manga dari `librarySlice` (MMKV-persisted)
-- [ ] Empty state untuk library kosong
-- [ ] Verifikasi ulang persistence: bookmark bertahan setelah app
-      di-kill total dan dibuka ulang (sudah pernah diuji dengan data
-      dummy di Milestone 1 — ulangi dengan data manga asli)
+- [x] Judul inline (tanpa header terpisah, sama seperti Browse)
+- [x] List bookmark manga dari `librarySlice` (MMKV-persisted) — grid
+      `MangaGrid` yang sama dengan Browse/Search, bookmark terbaru di atas.
+      Data diambil lewat `getMangaByIds` (lihat
+      [DECISIONS.md #014](./DECISIONS.md))
+- [x] Empty state untuk library kosong
+- [x] Verifikasi ulang persistence: bookmark bertahan setelah app
+      di-kill total dan dibuka ulang — diuji dengan manga asli di simulator
+      iOS (iPhone 17 Pro, iOS 26.3), termasuk hapus bookmark dari detail.
+      **Android belum diuji ulang.**
 
 ## Milestone 10 — Polish & Fitur Lanjutan (backlog, belum diurutkan)
 
+- [x] Reader di iOS: indikator halaman "X / Y" tertutup Dynamic Island —
+      overlay sekarang di dalam `SafeAreaView` (dulu `pt-xl` tetap).
+      Diverifikasi di simulator iPhone 17 Pro; **Android belum diuji ulang.**
+- [ ] MangaDetail: chapter tanpa volume (biasanya yang terbaru) terurut di
+      bawah semua volume
 - [ ] Dark mode (NativeWind `dark:` variant)
 - [ ] Offline cache untuk chapter yang sudah dibaca
 - [ ] App icon & splash screen sesuai DESIGN.md
