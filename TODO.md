@@ -524,6 +524,10 @@ Ch. 155 (halaman gambar).
       iPhone 17 Pro dan emulator Android 16.
 - [x] MangaDetail: tanggal rilis tiap chapter ([DECISIONS.md #023](./DECISIONS.md)).
       Diverifikasi di simulator iPhone 17 Pro.
+- [x] MangaDetail: pesan untuk manga tanpa chapter Inggris, dan "Try again"
+      saat detail atau daftar chapter gagal dimuat. Diverifikasi di emulator
+      Android 16 (gagal muat detail dan manga tanpa chapter; gagal muat daftar
+      chapter saja hanya lewat test).
 - [ ] Zoom halaman di Reader (di Android butuh dependency baru — usulkan dulu)
 - [ ] Lapor hasil muat gambar ke MangaDex@Home (diminta aturan API MangaDex)
 - [ ] Dark mode (NativeWind `dark:` variant)

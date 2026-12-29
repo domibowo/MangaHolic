@@ -142,7 +142,6 @@ Screen tests run against the real Redux store, with only `fetch` faked.
 The manga MVP is feature complete and was checked on the iOS Simulator and an
 Android emulator.
 
-- Manga with no English chapters show an empty chapter list without a message.
 - There is no content rating filter.
 - The Reader has no pinch-to-zoom.
 - Image load results are not reported to MangaDex@Home, which the MangaDex API

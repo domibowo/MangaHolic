@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowUpDown, Bookmark } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
-import { Animated, Image, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, Image, Pressable, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 
@@ -12,6 +12,7 @@ import {
 import Badge from '../../components/Badge';
 import Button from '../../components/Button';
 import Chip, { type ChipTone } from '../../components/Chip';
+import Notice from '../../components/Notice';
 import type { DetailStackScreenProps } from '../../navigation/types';
 import { addBookmark, removeBookmark } from '../../store/librarySlice';
 import type { RootState } from '../../store';
@@ -32,11 +33,23 @@ export default function MangaDetailScreen({
     state.library.bookmarkedMangaIds.includes(mangaId),
   );
 
-  const { data: manga, isLoading: isMangaLoading, isError: isMangaError } =
-    useGetMangaDetailQuery(mangaId);
-  const { data: volumes } = useGetMangaAggregateQuery({ mangaId });
+  const {
+    data: manga,
+    isFetching: isMangaFetching,
+    refetch: refetchManga,
+  } = useGetMangaDetailQuery(mangaId);
+  const {
+    data: volumes,
+    isError: isChaptersError,
+    isFetching: isChaptersFetching,
+    refetch: refetchChapters,
+  } = useGetMangaAggregateQuery({ mangaId });
   // Menyusul; daftar chapternya tidak menunggu tanggal.
-  const { data: dates } = useGetChapterDatesQuery(mangaId);
+  const {
+    data: dates,
+    isError: isDatesError,
+    refetch: refetchDates,
+  } = useGetChapterDatesQuery(mangaId);
   const [isOldestFirst, setIsOldestFirst] = useState(false);
   const newestFirst = useMemo(() => flattenChapters(volumes ?? []), [volumes]);
   const lastRead = useSelector((state: RootState) => state.library.lastRead?.[mangaId]);
@@ -56,6 +69,21 @@ export default function MangaDetailScreen({
     outputRange: [0, 1],
     extrapolate: 'clamp',
   });
+
+  function retryChapters() {
+    refetchChapters();
+    // Biasanya gagal bersamaan; tanggalnya tidak punya tombol sendiri.
+    if (isDatesError) {
+      refetchDates();
+    }
+  }
+
+  function retryAll() {
+    refetchManga();
+    if (isChaptersError) {
+      retryChapters();
+    }
+  }
 
   function toggleBookmark() {
     dispatch(isBookmarked ? removeBookmark(mangaId) : addBookmark(mangaId));
@@ -84,12 +112,12 @@ export default function MangaDetailScreen({
             </View>
 
             <View className="px-md pt-md">
-              {isMangaLoading ? (
-                <Text className="font-sans text-body-md text-ink-muted">Loading...</Text>
-              ) : isMangaError || !manga ? (
-                <Text className="font-sans text-body-md text-ink-muted">
-                  Couldn't load manga details.
-                </Text>
+              {!manga ? (
+                isMangaFetching ? (
+                  <Text className="font-sans text-body-md text-ink-muted">Loading...</Text>
+                ) : (
+                  <Notice message="Couldn't load manga details." onRetry={retryAll} />
+                )
               ) : (
                 <>
                   <View className="flex-row flex-wrap items-center gap-xs">
@@ -129,17 +157,29 @@ export default function MangaDetailScreen({
 
                   <View className="mt-lg flex-row items-center justify-between">
                     <Text className="font-sans-semibold text-title text-ink">Chapter</Text>
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => setIsOldestFirst((current) => !current)}
-                      hitSlop={8}
-                      className="flex-row items-center gap-xxs rounded-full border border-hairline bg-surface px-sm py-xxs active:bg-surface-soft">
-                      <ArrowUpDown color="#211f1c" size={14} />
-                      <Text className="font-sans-medium text-caption text-ink">
-                        {isOldestFirst ? 'Oldest first' : 'Newest first'}
-                      </Text>
-                    </Pressable>
+                    {chapters.length > 0 ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => setIsOldestFirst((current) => !current)}
+                        hitSlop={8}
+                        className="flex-row items-center gap-xxs rounded-full border border-hairline bg-surface px-sm py-xxs active:bg-surface-soft">
+                        <ArrowUpDown color="#211f1c" size={14} />
+                        <Text className="font-sans-medium text-caption text-ink">
+                          {isOldestFirst ? 'Oldest first' : 'Newest first'}
+                        </Text>
+                      </Pressable>
+                    ) : null}
                   </View>
+
+                  {!volumes ? (
+                    isChaptersFetching ? (
+                      <ActivityIndicator color="#211f1c" className="py-lg" />
+                    ) : (
+                      <Notice message="Couldn't load chapters." onRetry={retryChapters} />
+                    )
+                  ) : chapters.length === 0 ? (
+                    <Notice message="No English chapters yet." />
+                  ) : null}
                 </>
               )}
             </View>

@@ -241,3 +241,100 @@ test('still lists the chapters when their dates cannot be loaded', async () => {
 
   expect(chapterLabels(renderer)).toEqual(NEWEST_FIRST);
 });
+
+type Reply = { status?: number; body: unknown };
+
+/** Tanpa menunggu daftar chapter, untuk keadaan gagal / kosong. */
+async function openDetail(reply: (url: URL) => Reply | Promise<Reply>) {
+  fakeProxy(reply);
+  const props: any = {
+    navigation: { navigate: jest.fn(), goBack: jest.fn() },
+    route: { params: { mangaId: 'm1' } },
+  };
+  return renderWithStore(
+    <SafeAreaProvider
+      initialMetrics={{
+        frame: { x: 0, y: 0, width: 402, height: 874 },
+        insets: { top: 62, bottom: 0, left: 0, right: 0 },
+      }}>
+      <MangaDetailScreen {...props} />
+    </SafeAreaProvider>,
+    createTestStore(),
+  );
+}
+
+const DOWN = { status: 500, body: { errors: [{ detail: 'boom' }] } };
+const DATES = { 0: { c10: '2020-12-13T12:00:00+00:00' } };
+
+const isAggregate = (url: URL) => url.pathname.endsWith('/aggregate');
+const isDetail = (url: URL) => url.pathname.endsWith('/manga/m1');
+
+const tick = () =>
+  ReactTestRenderer.act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)));
+
+function deferred() {
+  let release!: () => void;
+  const promise = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { promise, release };
+}
+
+test('says when the chapter list cannot be loaded, and retries it', async () => {
+  let offline = true;
+  const retry = deferred();
+  const renderer = await openDetail((url) => {
+    if (isDetail(url)) {
+      return detailReply(url, DATES);
+    }
+    if (offline) {
+      return DOWN;
+    }
+    return retry.promise.then(() => detailReply(url, DATES));
+  });
+  await waitFor(() => expect(screenText(renderer)).toContain("Couldn't load chapters."));
+  expect(screenText(renderer)).toContain('Tsukimichi');
+  expect(screenText(renderer)).not.toContain('Newest first');
+
+  offline = false;
+  await pressButton(renderer, 'Try again');
+  await tick();
+  // Selagi dicoba lagi, pesan gagal tidak boleh tertinggal.
+  expect(screenText(renderer)).not.toContain("Couldn't load chapters.");
+
+  await ReactTestRenderer.act(async () => retry.release());
+  await waitFor(() => expect(chapterLabels(renderer)).toHaveLength(NEWEST_FIRST.length));
+  // Tanggalnya ikut dicoba lagi.
+  await waitFor(() => expect(screenText(renderer)).toContain('Dec 13, 2020'));
+});
+
+test('says when a manga has no English chapters, without flashing it while loading', async () => {
+  const chapters = deferred();
+  const renderer = await openDetail((url) =>
+    isAggregate(url)
+      ? chapters.promise.then(() => ({ body: { result: 'ok', volumes: [] } }))
+      : detailReply(url, {}),
+  );
+  await waitFor(() => expect(screenText(renderer)).toContain('Tsukimichi'));
+  expect(screenText(renderer)).not.toContain('No English chapters yet.');
+
+  await ReactTestRenderer.act(async () => chapters.release());
+
+  await waitFor(() => expect(screenText(renderer)).toContain('No English chapters yet.'));
+  expect(screenText(renderer)).not.toContain('Try again');
+  expect(screenText(renderer)).not.toContain('Newest first');
+});
+
+test('offers to try again when the manga itself cannot be loaded', async () => {
+  let offline = true;
+  const renderer = await openDetail((url) => (offline ? DOWN : detailReply(url, {})));
+  await waitFor(() => expect(screenText(renderer)).toContain("Couldn't load manga details."));
+  // Satu tombol untuk semuanya, bukan dua pesan gagal bertumpuk.
+  expect(screenText(renderer)).not.toContain("Couldn't load chapters.");
+
+  offline = false;
+  await pressButton(renderer, 'Try again');
+
+  await waitFor(() => expect(screenText(renderer)).toContain('Tsukimichi'));
+  await waitFor(() => expect(chapterLabels(renderer)).toHaveLength(NEWEST_FIRST.length));
+});
