@@ -723,3 +723,20 @@ hilang begitu layar pertama digambar. Tulisan di launch screen iOS berupa
 gambar (font custom tidak tersedia di sana). Android tidak menampilkan
 tulisan. `customize(_:)` memakai `RCTRootView`, yang sudah ditandai
 deprecated oleh React Native.
+
+---
+
+## 025 — Format deskripsi manga tanpa library markdown
+
+**Tanggal:** 2026-12-29
+**Status:** Diterapkan
+
+**Konteks:** deskripsi dari MangaDex berisi markdown. Dari 296 deskripsi yang
+dicek: garis pemisah 96, link 91, tebal 73, daftar 52, miring 19.
+
+**Keputusan:** parser kecil sendiri (`utils/markdown.ts`) untuk bentuk-bentuk
+itu saja. Link hanya `http`/`https` dan dibuka di browser perangkat, karena
+deskripsi bisa diubah siapa saja.
+
+**Trade-off yang diterima:** sintaks lain tampil apa adanya. Miring tidak
+terlihat di iOS karena Inter yang dibundel tidak punya varian miring.

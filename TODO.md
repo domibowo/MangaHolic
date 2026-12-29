@@ -543,9 +543,9 @@ Ch. 155 (halaman gambar).
       MangaDex tidak expose flag eksplisit untuk kasus ini di metadata
       chapter — perlu riset field/pendekatan yang tepat sebelum
       dikerjakan.
-- [ ] Markdown rendering untuk deskripsi manga (ditemukan saat
-      verifikasi Milestone 7 — deskripsi sering berisi `**bold**`,
-      `[link](url)` mentah)
+- [x] Markdown rendering untuk deskripsi manga: tebal, miring, link, daftar,
+      garis pemisah ([DECISIONS.md #025](./DECISIONS.md)). Dicek di simulator
+      iPhone 17 Pro; di iOS teks miring tampil tegak (font tanpa varian miring).
 
 ---
 

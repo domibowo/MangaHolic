@@ -1,6 +1,14 @@
 import { ArrowLeft, ArrowUpDown, Bookmark } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Image, Pressable, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Animated,
+  Image,
+  Linking,
+  Pressable,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 
@@ -12,6 +20,7 @@ import {
 import Badge from '../../components/Badge';
 import Button from '../../components/Button';
 import Chip, { type ChipTone } from '../../components/Chip';
+import DescriptionText from '../../components/DescriptionText';
 import Notice from '../../components/Notice';
 import type { DetailStackScreenProps } from '../../navigation/types';
 import { addBookmark, removeBookmark } from '../../store/librarySlice';
@@ -85,6 +94,11 @@ export default function MangaDetailScreen({
     }
   }
 
+  function openLink(url: string) {
+    // Tidak ada yang bisa dilakukan kalau perangkat menolak membukanya.
+    Linking.openURL(url).catch(() => {});
+  }
+
   function toggleBookmark() {
     dispatch(isBookmarked ? removeBookmark(mangaId) : addBookmark(mangaId));
   }
@@ -140,9 +154,11 @@ export default function MangaDetailScreen({
                   ) : null}
 
                   {manga.description ? (
-                    <Text className="mt-md font-sans text-body-md text-ink-secondary">
-                      {manga.description}
-                    </Text>
+                    <DescriptionText
+                      markdown={manga.description}
+                      onPressLink={openLink}
+                      className="mt-md"
+                    />
                   ) : null}
 
                   {lastRead ? (

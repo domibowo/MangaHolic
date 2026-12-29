@@ -445,6 +445,8 @@ Icon set: **lucide-react-native**. Style guide:
 - **`chapter-card`** — kartu mendatar di rak "New chapters" (cover 48×72,
   judul, nomor chapter dan umurnya), disusun dua baris.
 - **`ranked-card`** — cover 104×156 bernomor urut di rak "Most popular".
+- **`description`** — tebal memakai Inter SemiBold `ink`, link `ink` bergaris
+  bawah (bukan kuning), garis pemisah `hairline`, daftar berbutir "•".
 - **`notice`** — kotak `surface-soft` di tengah untuk bagian yang kosong atau
   gagal dimuat; tombol "Try again" hanya kalau bisa dicoba lagi.
 - **`badge-status-ongoing` / `-hiatus` / `-error`** — badge status manga,

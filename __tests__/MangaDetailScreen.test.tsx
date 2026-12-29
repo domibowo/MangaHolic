@@ -1,7 +1,7 @@
 /**
  * @format
  */
-import { FlatList, StyleSheet } from 'react-native';
+import { FlatList, Linking, StyleSheet } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -337,4 +337,27 @@ test('offers to try again when the manga itself cannot be loaded', async () => {
 
   await waitFor(() => expect(screenText(renderer)).toContain('Tsukimichi'));
   await waitFor(() => expect(chapterLabels(renderer)).toHaveLength(NEWEST_FIRST.length));
+});
+
+test('formats the description and opens its links in the browser', async () => {
+  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined as never);
+  const renderer = await openDetail((url) => {
+    const reply: any = detailReply(url, {});
+    if (isDetail(url)) {
+      reply.body.data.attributes.description = {
+        en: '**Note:** see [the publisher](https://example.com/p).',
+      };
+    }
+    return reply;
+  });
+  await waitFor(() => expect(screenText(renderer)).toContain('Note: see the publisher.'));
+
+  await ReactTestRenderer.act(async () => {
+    const [link] = renderer.root.findAll(
+      (node) => node.props.accessibilityRole === 'link' && typeof node.props.onPress === 'function',
+    );
+    link.props.onPress();
+  });
+
+  expect(openURL).toHaveBeenCalledWith('https://example.com/p');
 });
