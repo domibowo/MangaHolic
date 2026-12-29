@@ -511,3 +511,194 @@ URL yang tidak bisa dibaca ditolak.
 **Trade-off yang diterima:** daftar akhiran bersama cuma heuristik, bukan
 Public Suffix List. Host bersama seperti `blogspot.com` masih dianggap satu
 situs; diterima karena `externalUrl` berasal dari situs penerbit resmi.
+
+**Batas di Android:** `react-native-webview` hanya menunggu jawaban
+`onShouldStartLoadWithRequest` 250 ms; lewat dari itu navigasi **diizinkan**.
+Filter ini mengurangi redirect spam, bukan jaminan.
+
+---
+
+## 016 — Daftar chapter diurutkan menurut nomor chapter, bukan per volume
+
+**Tanggal:** 2026-12-28
+**Status:** Diterapkan
+
+**Konteks:** `/aggregate` mengelompokkan chapter per volume. Chapter terbaru
+biasanya belum punya volume (`none`) dan dulu jatuh ke paling bawah (Tsukimichi:
+Ch. 115–122 di bawah Vol. 1), sehingga urutan "Terlama dulu" akan dimulai dari
+chapter terbaru.
+
+**Keputusan:** ratakan semua volume lalu urutkan menurut nomor chapter. Chapter
+tanpa nomor (oneshot) dianggap paling awal.
+
+**Trade-off yang diterima:** manga yang penomorannya mulai dari 1 lagi di tiap
+volume akan tercampur antar volume. Jarang, dan label tetap menyebut volumenya.
+
+---
+
+## 017 — Infinite scroll memakai `infiniteQuery` RTK Query
+
+**Tanggal:** 2026-12-28
+**Status:** Diterapkan
+
+**Konteks:** Browse dan Search berhenti di 20 manga pertama.
+
+**Keputusan:** `searchManga` menjadi `infiniteQuery` (offset naik per 20,
+berhenti di `total` atau 10.000, batas MangaDex). Logika bersama Browse dan
+Search ada di `src/hooks/useMangaSearch.ts`. Manga yang muncul di dua halaman
+dibuang berdasar id, karena urutan "paling banyak di-follow" bisa bergeser di
+antara dua request. Tidak digabung manual lewat `merge` / state lokal: lebih
+banyak kode sendiri untuk hal yang sudah disediakan library.
+
+**Trade-off yang diterima:** semua halaman yang sudah dimuat disimpan di
+memori selama layar memakainya. Tipe hook RTK Query 2.12 tidak membuka
+`isFetchNextPageError`, jadi kegagalan halaman lanjutan disimpulkan dari
+`isError` saat data pencarian yang sama sudah ada.
+
+---
+
+## 018 — Grid memakai thumbnail cover 512px, detail memakai gambar asli
+
+**Tanggal:** 2026-12-28
+**Status:** Diterapkan
+
+**Konteks:** card grid memuat cover asli (contoh: 0,3–2,2 MB per gambar);
+dengan infinite scroll, cover masih kosong lama setelah scroll cepat.
+
+**Keputusan:** `mapMangaListItem` memakai `<file>.512.jpg` (110–270 KB pada
+contoh yang sama). `mapManga` tetap memakai file asli untuk cover besar di
+MangaDetail. Screen dan component tidak perlu tahu bedanya.
+
+**Trade-off yang diterima:** di layar 3x, card sedikit lebih lebar dari 512px
+sehingga gambar diperbesar tipis.
+
+---
+
+## 019 — Posisi baca per manga dan pindah chapter di Reader
+
+**Tanggal:** 2026-12-29
+**Status:** Diterapkan
+
+**Konteks:** pindah chapter harus kembali dulu ke MangaDetail, posisi baca
+hilang saat keluar, dan halaman yang gagal dimuat cuma jadi layar hitam.
+
+**Keputusan:**
+- `librarySlice` menyimpan satu posisi `{ chapterId, page }` per manga di
+  `lastRead`. Field-nya opsional karena data lama yang sudah tersimpan tidak
+  punya field ini (redux-persist mengganti seluruh object `library`), jadi
+  tidak perlu migrasi.
+- Urutan chapter diambil dari aggregate yang sama dengan MangaDetail, lewat
+  `src/utils/chapters.ts`. Chapter yang tidak tersedia dilewati.
+- Pindah chapter memakai `navigation.replace`, sehingga tombol back tetap
+  kembali ke MangaDetail. Mode baca dikirim lewat route params.
+- "Try again" di satu halaman memuat ulang semua halaman yang gagal dan
+  meminta server gambar baru ke `/at-home/server`.
+
+**Trade-off yang diterima:** membaca chapter lama menimpa posisi chapter yang
+lebih baru. Untuk chapter eksternal hanya chapter-nya yang diingat. Proxy
+men-cache `/at-home/server` 5 menit, jadi percobaan ulang dalam jeda itu bisa
+mendapat server yang sama.
+
+---
+
+## 020 — Filter genre: dropdown checkbox, hasil harus cocok semua
+
+**Tanggal:** 2026-12-29
+**Status:** Diterapkan
+
+**Konteks:** deretan chip hanya bisa memilih satu genre, dan 25 genre harus
+digeser ke samping.
+
+**Keputusan:**
+- Satu tombol "Genre" membuka daftar checkbox. Hasil baru dimuat setelah
+  "Apply"; tap di luar atau tombol back membatalkan.
+- Beberapa genre berarti manga harus punya **semuanya** (bawaan
+  `includedTags[]` MangaDex). Pilihan user; alternatifnya "salah satu"
+  (`includedTagsMode=OR`).
+- Dibuat dengan `Modal` bawaan, tanpa dependency baru.
+- Posisi dropdown dihitung dari koordinat sentuhan. `measureInWindow` tidak
+  menghitung geseran header sticky, sehingga di iOS panel tergambar di luar
+  layar setelah grid digulung.
+
+**Trade-off yang diterima:** makin banyak genre dicentang, hasil makin sedikit
+dan bisa kosong. Pilihan tidak disimpan setelah app ditutup. Kalau diaktifkan
+tanpa sentuhan (mis. VoiceOver), dropdown muncul di posisi tetap.
+
+---
+
+## 021 — Filter status dan urutan di Browse
+
+**Tanggal:** 2026-12-29
+**Status:** Diterapkan
+
+**Konteks:** Browse cuma bisa urut "paling banyak di-follow" dan difilter genre.
+
+**Keputusan:**
+- Status (Ongoing, Completed, Hiatus, Cancelled) boleh pilih beberapa; manga
+  cukup cocok salah satu.
+- Urutan satu pilihan dan langsung diterapkan: Popular (default,
+  `followedCount`), Top rated (`rating`), Updated (`latestUploadedChapter`),
+  Newest (`createdAt`).
+- Updated dan Newest hanya menampilkan manga yang punya chapter Inggris
+  (`availableTranslatedLanguage[]=en`). Saat dicek 2026-12-29, 15 dari 20 judul
+  teratas menurut `createdAt` tidak punya chapter Inggris sama sekali.
+- Satu komponen `FilterDropdown` untuk ketiganya.
+- Label "Updated", bukan "Latest chapter", supaya tiga tombol muat sebaris di
+  layar 360 dp.
+- Erotica tetap tampil (pilihan user).
+
+**Trade-off yang diterima:** urutan Updated memakai waktu upload bahasa apa
+pun, jadi bisa saja chapter terbarunya bukan bahasa Inggris. Status adalah
+status terbit karya asli, bukan status terjemahan. Search belum punya filter,
+dan pilihan tidak disimpan setelah app ditutup.
+
+---
+
+## 022 — Browse dibagi tiga bagian
+
+**Tanggal:** 2026-12-29
+**Status:** Diterapkan
+
+**Konteks:** Browse cuma satu grid, jadi chapter baru tidak kelihatan.
+
+**Keputusan:** satu halaman berisi New chapters (dua baris, geser ke samping),
+Most popular (10 judul paling banyak di-follow), lalu All manga (grid + filter).
+Tidak ada layar baru.
+
+- All manga mulai dari **Top rated**, bukan Popular, supaya tidak mengulang rak
+  di atasnya.
+- New chapters memakai feed `/chapter` berbahasa Inggris, bukan urutan
+  `latestUploadedChapter` (yang menghitung upload bahasa apa pun). Cover
+  diambil lewat satu request `/manga?ids[]` tambahan.
+- Setelah filter diterapkan, list berhenti di filter bar, bukan paling atas.
+- Tap kartu membuka detail manga, bukan langsung Reader.
+
+**Trade-off yang diterima:** Browse sekarang mengirim lima request saat dibuka
+(sebelumnya dua). Di layar 360×640 bagian All manga baru terlihat setelah
+scroll. Browse tetap terpasang di tab, jadi data baru hanya datang lewat
+pull-to-refresh atau saat app dibuka lagi.
+
+**Pull-to-refresh:** memuat ulang ketiga bagian; All manga hanya dari halaman
+pertama supaya satu tarikan tidak jadi belasan request. Refresh yang gagal
+membiarkan isi lama. Proxy menyimpan jawaban 5 menit (`max-age=300`), jadi
+hasil tarikan bisa tertinggal sampai sekitar 5 menit — sengaja tidak diakali
+supaya batas request MangaDex tetap terlindungi.
+
+---
+
+## 023 — Tanggal chapter di MangaDetail
+
+**Tanggal:** 2026-12-29
+**Status:** Diterapkan
+
+**Konteks:** daftar chapter diambil dari `/aggregate`, yang tidak membawa
+tanggal.
+
+**Keputusan:** daftar tetap dari `/aggregate`; tanggal menyusul dari
+`/manga/{id}/feed` (500 per request, semua halaman). Yang ditampilkan
+`readableAt`, sama dengan rak New chapters: umur ("3d ago") kalau belum
+seminggu, selebihnya tanggal ("Oct 28, 2026").
+
+**Trade-off yang diterima:** tanggalnya tanggal terbit di MangaDex, bukan
+tanggal rilis asli di Jepang/Korea. Manga dengan ribuan chapter butuh beberapa
+request tambahan; kalau salah satunya gagal, daftar tetap tampil tanpa tanggal.

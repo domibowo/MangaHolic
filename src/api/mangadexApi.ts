@@ -1,7 +1,17 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import type { FetchBaseQueryError } from '@reduxjs/toolkit/query/react';
 
-import type { Author, Chapter, ChapterPages, Manga, MangaListItem, Tag, AggregateVolume } from '../types/manga';
+import type {
+  Author,
+  Chapter,
+  ChapterPages,
+  LatestChapter,
+  Manga,
+  MangaListItem,
+  MangaStatus,
+  Tag,
+  AggregateVolume,
+} from '../types/manga';
 import { MANGADEX_PROXY_BASE_URL } from './config';
 import { buildMangaDexQuery } from './queryString';
 import {
@@ -9,6 +19,7 @@ import {
   mapAggregate,
   mapAuthor,
   mapChapter,
+  mapLatestChapters,
   mapManga,
   mapMangaListItem,
   mapTag,
@@ -24,6 +35,23 @@ interface RawCollectionResponse<T> {
   result: string;
   response: 'collection';
   data: T[];
+  total: number;
+}
+
+export type MangaSort = 'followedCount' | 'rating' | 'latestUploadedChapter' | 'createdAt';
+
+export interface MangaSearchArgs {
+  title?: string;
+  includedTags?: string[];
+  /** Manga cukup cocok salah satu. */
+  status?: MangaStatus[];
+  /** Diabaikan saat `title` diisi. Default: paling banyak di-follow. */
+  sort?: MangaSort;
+}
+
+interface MangaPage {
+  items: MangaListItem[];
+  total: number;
 }
 
 interface RawEntityResponse<T> {
@@ -53,6 +81,15 @@ function normalizeError(error: FetchBaseQueryError): NormalizedApiError {
 
 /** Batas `limit` MangaDex per request di `/manga`. */
 const MANGA_IDS_PER_REQUEST = 100;
+const MANGA_PAGE_SIZE = 20;
+/** Batas `limit` MangaDex per request di `/manga/{id}/feed`. */
+const CHAPTERS_PER_REQUEST = 500;
+/** Jumlah manga di rak "New chapters" (6 kolom x 2 baris). */
+const LATEST_MANGA_COUNT = 12;
+/** Satu manga sering upload beberapa chapter sekaligus, jadi ambil lebih banyak. */
+const LATEST_CHAPTERS_FETCHED = 60;
+/** MangaDex menolak request dengan `offset + limit` di atas ini. */
+const MANGADEX_MAX_RESULTS = 10000;
 
 export const mangadexApi = createApi({
   reducerPath: 'mangadexApi',
@@ -60,24 +97,51 @@ export const mangadexApi = createApi({
     baseUrl: MANGADEX_PROXY_BASE_URL,
   }),
   endpoints: (builder) => ({
-    searchManga: builder.query<
-      MangaListItem[],
-      { title?: string; limit?: number; offset?: number; includedTags?: string[] }
-    >({
-      query: ({ title, limit = 20, offset = 0, includedTags }) =>
-        `/manga${buildMangaDexQuery({
+    searchManga: builder.infiniteQuery<MangaPage, MangaSearchArgs, number>({
+      infiniteQueryOptions: {
+        initialPageParam: 0,
+        getNextPageParam: (lastPage, _allPages, offset) => {
+          const next = offset + MANGA_PAGE_SIZE;
+          return next < Math.min(lastPage.total, MANGADEX_MAX_RESULTS) ? next : undefined;
+        },
+      },
+      query: ({
+        queryArg: { title, includedTags, status, sort = 'followedCount' },
+        pageParam,
+      }) => {
+        // Urutan menurut tanggal mengangkat judul baru yang kebanyakan belum
+        // punya chapter Inggris, padahal app cuma menampilkan chapter Inggris.
+        const needsEnglish = sort === 'latestUploadedChapter' || sort === 'createdAt';
+        return `/manga${buildMangaDexQuery({
           title,
-          limit,
-          offset,
+          limit: MANGA_PAGE_SIZE,
+          offset: pageParam,
           'includes[]': ['cover_art'],
           'includedTags[]': includedTags,
-          // Tanpa query judul (mode "populer" di Browse), urutkan dari yang
-          // paling banyak di-follow — MangaDex mengabaikan ini kalau `title`
-          // diisi (hasil pencarian judul urut relevansi bawaan).
-          'order[followedCount]': title ? undefined : 'desc',
+          'status[]': status,
+          'availableTranslatedLanguage[]': needsEnglish ? ['en'] : undefined,
+          // Tidak dikirim saat mencari judul: hasilnya urut relevansi bawaan.
+          [`order[${sort}]`]: title ? undefined : 'desc',
+        })}`;
+      },
+      transformResponse: (response: RawCollectionResponse<RawManga>) => ({
+        items: response.data.map(mapMangaListItem),
+        total: response.total,
+      }),
+      transformErrorResponse: normalizeError,
+    }),
+
+    getLatestChapters: builder.query<LatestChapter[], void>({
+      query: () =>
+        `/chapter${buildMangaDexQuery({
+          limit: LATEST_CHAPTERS_FETCHED,
+          'translatedLanguage[]': ['en'],
+          'order[readableAt]': 'desc',
+          // Bawaannya chapter terjadwal (belum bisa dibaca) ikut teratas.
+          includeFutureUpdates: 0,
         })}`,
-      transformResponse: (response: RawCollectionResponse<RawManga>) =>
-        response.data.map(mapMangaListItem),
+      transformResponse: (response: RawCollectionResponse<RawChapter>) =>
+        mapLatestChapters(response.data, LATEST_MANGA_COUNT),
       transformErrorResponse: normalizeError,
     }),
 
@@ -112,15 +176,35 @@ export const mangadexApi = createApi({
       transformErrorResponse: normalizeError,
     }),
 
-    getMangaFeed: builder.query<Chapter[], { mangaId: string; translatedLanguage?: string }>({
-      query: ({ mangaId, translatedLanguage = 'en' }) =>
-        `/manga/${mangaId}/feed${buildMangaDexQuery({
-          'translatedLanguage[]': [translatedLanguage],
-          'order[chapter]': 'asc',
-        })}`,
-      transformResponse: (response: RawCollectionResponse<RawChapter>) =>
-        response.data.map(mapChapter),
-      transformErrorResponse: normalizeError,
+    // `/aggregate` (sumber daftar chapter) tidak membawa tanggal, jadi diambil
+    // dari `/feed`: id chapter -> `readableAt`, semua halaman.
+    getChapterDates: builder.query<Record<string, string>, string>({
+      async queryFn(mangaId, _api, _extraOptions, baseQuery) {
+        const dates: Record<string, string> = {};
+        let offset = 0;
+        let total = 0;
+        do {
+          const result = await baseQuery(
+            `/manga/${mangaId}/feed${buildMangaDexQuery({
+              'translatedLanguage[]': ['en'],
+              // Tanpa urutan tetap, isi antar halaman bisa bergeser.
+              'order[createdAt]': 'asc',
+              limit: CHAPTERS_PER_REQUEST,
+              offset,
+            })}`,
+          );
+          if (result.error) {
+            return { error: result.error };
+          }
+          const response = result.data as RawCollectionResponse<RawChapter>;
+          for (const chapter of response.data) {
+            dates[chapter.id] = chapter.attributes.readableAt;
+          }
+          total = Math.min(response.total, MANGADEX_MAX_RESULTS);
+          offset += CHAPTERS_PER_REQUEST;
+        } while (offset < total);
+        return { data: dates };
+      },
     }),
 
     // Satu chapter saja. Dipakai Reader untuk cek `externalUrl` — feed cuma
@@ -178,10 +262,11 @@ export const mangadexApi = createApi({
 });
 
 export const {
-  useSearchMangaQuery,
+  useSearchMangaInfiniteQuery,
+  useGetLatestChaptersQuery,
   useGetMangaByIdsQuery,
   useGetMangaDetailQuery,
-  useGetMangaFeedQuery,
+  useGetChapterDatesQuery,
   useGetChapterQuery,
   useGetMangaAggregateQuery,
   useGetAtHomeServerQuery,

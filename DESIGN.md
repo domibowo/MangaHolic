@@ -432,7 +432,15 @@ Icon set: **lucide-react-native**. Style guide:
 
 ### Chip & Badge
 - **`chip-genre`** — pastel rounded pill, warna bergilir dari palet
-  aksen (teal/coral/rose/sky). Dipakai di detail screen & filter.
+  aksen (teal/coral/rose/sky). Dipakai di detail screen.
+- **`filter-dropdown`** — tombol pill di Browse (Genre, Status, urutan);
+  kuning kalau sedang dipakai. Membuka daftar pilihan (bg `surface`): checkbox
+  untuk filter, radio untuk urutan. Membuka ke bawah, atau ke atas kalau
+  tombolnya di paruh bawah layar.
+- **`shelf`** — bagian Browse yang digeser ke samping, judul `heading-2`.
+- **`chapter-card`** — kartu mendatar di rak "New chapters" (cover 48×72,
+  judul, nomor chapter dan umurnya), disusun dua baris.
+- **`ranked-card`** — cover 104×156 bernomor urut di rak "Most popular".
 - **`badge-status-ongoing` / `-hiatus` / `-error`** — badge status manga,
   warna semantic tetap (jangan pakai warna bebas seperti chip genre).
 - **`badge-new`** — dot/pill kuning kecil menandai chapter baru sejak
@@ -462,9 +470,9 @@ maksimal dan tidak ada dua lapis chrome (top bar + tab bar) yang bersaing.
 **Header kontekstual per screen:**
 - **Browse** — tanpa top bar terpisah; judul "Mangaholic" (Fraunces,
   `{typography.heading-1}`) inline di atas konten, scroll bersama grid.
-  Di bawahnya: sticky filter chip row (`chip-genre` style, horizontal
-  scroll) yang nempel begitu grid discroll — pengganti fungsi header,
-  bukan header terpisah.
+  Di bawahnya dua `shelf`, lalu judul "All manga" dan sticky bar berisi tiga
+  `filter-dropdown`, yang nempel begitu grid discroll — pengganti fungsi
+  header, bukan header terpisah.
 - **Search** — `search-input` itu sendiri yang jadi "header": nempel di
   atas, fokus otomatis saat tab dibuka. Tidak ada judul screen terpisah.
 - **MangaDetail** — collapsible header: hero cover manga full-width di

@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { ActivityIndicator, FlatList, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-native';
 import type { ReactElement } from 'react';
 
 import Button from './Button';
@@ -36,15 +36,25 @@ interface MangaGridProps {
   onPressManga: (mangaId: string) => void;
   emptyMessage: string;
   errorMessage?: string;
-  /** Konten non-sticky di atas grid (mis. judul "Mangaholic" di Browse) — scroll bersama grid. */
+  /** Konten non-sticky di atas grid (mis. judul & rak di Browse) — scroll bersama grid. */
   ListHeaderComponent?: ReactElement;
   /**
    * Konten sticky yang nempel di bawah `ListHeaderComponent` begitu grid
-   * discroll (mis. filter chip row di Browse, search-input di Search) —
+   * discroll (mis. dropdown filter di Browse, search-input di Search) —
    * lihat DESIGN.md § Navigasi.
    */
   stickyContent?: ReactElement;
   contentContainerClassName?: string;
+  /** Dipanggil saat scroll mendekati akhir, untuk memuat halaman berikutnya. */
+  onEndReached?: () => void;
+  isLoadingMore?: boolean;
+  hasLoadMoreError?: boolean;
+  onRetryLoadMore?: () => void;
+  /** Saat berubah (ganti filter / kata kunci), grid kembali ke baris pertamanya. */
+  resetKey?: string;
+  /** Diisi = list bisa ditarik ke bawah untuk memuat ulang. */
+  onRefresh?: () => void;
+  isRefreshing?: boolean;
 }
 
 // Dipakai bersama Browse (Milestone 5) & Search (Milestone 6) supaya card
@@ -56,11 +66,37 @@ export default function MangaGrid({
   onRetry,
   onPressManga,
   emptyMessage,
-  errorMessage = 'Gagal memuat manga. Periksa koneksi internet lalu coba lagi.',
+  errorMessage = "Couldn't load manga. Check your internet connection and try again.",
   ListHeaderComponent,
   stickyContent,
   contentContainerClassName = 'pb-xl',
+  onEndReached,
+  isLoadingMore,
+  hasLoadMoreError,
+  onRetryLoadMore,
+  resetKey,
+  onRefresh,
+  isRefreshing = false,
 }: MangaGridProps) {
+  const listRef = useRef<FlatList<ListEntry>>(null);
+
+  const [headerHeight, setHeaderHeight] = useState(0);
+  const [listHeight, setListHeight] = useState(0);
+  const headerHeightRef = useRef(0);
+  headerHeightRef.current = headerHeight;
+  const previousResetKey = useRef(resetKey);
+
+  // Tanpa ini, user yang sudah scroll jauh mendarat di dasar hasil yang baru,
+  // lalu halaman berikutnya langsung ikut dimuat. Tujuannya awal grid (di
+  // bawah header), supaya hasilnya tidak tertutup konten header yang tinggi.
+  useEffect(() => {
+    if (previousResetKey.current === resetKey) {
+      return;
+    }
+    previousResetKey.current = resetKey;
+    listRef.current?.scrollToOffset({ offset: headerHeightRef.current, animated: false });
+  }, [resetKey]);
+
   const listData: ListEntry[] = useMemo(() => {
     let body: ListEntry[];
     if (isLoading) {
@@ -97,7 +133,7 @@ export default function MangaGrid({
             <Text className="text-center font-sans text-body-md text-ink-muted">
               {errorMessage}
             </Text>
-            <Button label="Coba Lagi" variant="secondary" onPress={onRetry} className="mt-md" />
+            <Button label="Try again" variant="secondary" onPress={onRetry} className="mt-md" />
           </View>
         );
 
@@ -122,12 +158,58 @@ export default function MangaGrid({
     }
   }
 
+  let footer: ReactElement | undefined;
+  if (isLoadingMore) {
+    footer = (
+      <View className="items-center py-md">
+        <ActivityIndicator color="#211f1c" />
+      </View>
+    );
+  } else if (hasLoadMoreError) {
+    footer = (
+      <View className="items-center px-md py-md">
+        <Text className="font-sans text-body-sm text-ink-muted">Couldn't load more.</Text>
+        <Button label="Try again" variant="secondary" onPress={onRetryLoadMore} className="mt-xs" />
+      </View>
+    );
+  }
+
   return (
     <FlatList
+      ref={listRef}
       data={listData}
+      onEndReached={onEndReached}
+      onEndReachedThreshold={1}
+      refreshControl={
+        onRefresh && (
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={onRefresh}
+            tintColor="#211f1c"
+            colors={['#211f1c']}
+          />
+        )
+      }
+      // Tanpa ini, tap pertama saat keyboard terbuka cuma menutup keyboard.
+      keyboardShouldPersistTaps="handled"
+      ListFooterComponent={footer}
       keyExtractor={(item, index) => (item.type === 'row' ? item.row.key : `${item.type}-${index}`)}
       renderItem={renderItem}
-      ListHeaderComponent={ListHeaderComponent}
+      ListHeaderComponent={
+        ListHeaderComponent && (
+          <View
+            testID="grid-header"
+            onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}>
+            {ListHeaderComponent}
+          </View>
+        )
+      }
+      onLayout={(event) => setListHeight(event.nativeEvent.layout.height)}
+      // Selagi hasil baru dimuat isinya pendek; tanpa tinggi minimum list
+      // tidak bisa bertahan di awal grid dan melorot ke header.
+      contentContainerStyle={
+        headerHeight > 0 ? { minHeight: headerHeight + listHeight } : undefined
+      }
       stickyHeaderIndices={stickyHeaderIndices}
       contentContainerClassName={contentContainerClassName}
     />

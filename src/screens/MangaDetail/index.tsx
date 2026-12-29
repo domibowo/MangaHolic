@@ -1,43 +1,26 @@
-import { ArrowLeft, Bookmark } from 'lucide-react-native';
-import { useMemo, useRef } from 'react';
+import { ArrowLeft, ArrowUpDown, Bookmark } from 'lucide-react-native';
+import { useMemo, useRef, useState } from 'react';
 import { Animated, Image, Pressable, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 
-import { useGetMangaAggregateQuery, useGetMangaDetailQuery } from '../../api/mangadexApi';
+import {
+  useGetChapterDatesQuery,
+  useGetMangaAggregateQuery,
+  useGetMangaDetailQuery,
+} from '../../api/mangadexApi';
 import Badge from '../../components/Badge';
+import Button from '../../components/Button';
 import Chip, { type ChipTone } from '../../components/Chip';
 import type { DetailStackScreenProps } from '../../navigation/types';
 import { addBookmark, removeBookmark } from '../../store/librarySlice';
 import type { RootState } from '../../store';
-import type { AggregateVolume } from '../../types/manga';
+import { findChapter, flattenChapters, type ChapterRow } from '../../utils/chapters';
+import { formatReleaseDate } from '../../utils/time';
 
 const HERO_HEIGHT = 320;
 const COMPACT_BAR_HEIGHT = 56;
 const CHIP_TONES: ChipTone[] = ['teal', 'coral', 'rose', 'sky'];
-
-interface ChapterRow {
-  id: string;
-  label: string;
-  isUnavailable: boolean;
-}
-
-function flattenChapters(volumes: AggregateVolume[]): ChapterRow[] {
-  const rows: ChapterRow[] = [];
-  for (const volume of volumes) {
-    for (const chapter of volume.chapters) {
-      rows.push({
-        id: chapter.id,
-        label:
-          volume.volume === 'none'
-            ? `Chapter ${chapter.chapter}`
-            : `Vol. ${volume.volume} Ch. ${chapter.chapter}`,
-        isUnavailable: chapter.isUnavailable,
-      });
-    }
-  }
-  return rows;
-}
 
 export default function MangaDetailScreen({
   navigation,
@@ -52,11 +35,24 @@ export default function MangaDetailScreen({
   const { data: manga, isLoading: isMangaLoading, isError: isMangaError } =
     useGetMangaDetailQuery(mangaId);
   const { data: volumes } = useGetMangaAggregateQuery({ mangaId });
-  const chapters = useMemo(() => flattenChapters(volumes ?? []), [volumes]);
+  // Menyusul; daftar chapternya tidak menunggu tanggal.
+  const { data: dates } = useGetChapterDatesQuery(mangaId);
+  const [isOldestFirst, setIsOldestFirst] = useState(false);
+  const newestFirst = useMemo(() => flattenChapters(volumes ?? []), [volumes]);
+  const lastRead = useSelector((state: RootState) => state.library.lastRead?.[mangaId]);
+  const lastReadLabel = lastRead && findChapter(newestFirst, lastRead.chapterId)?.label;
+  const chapters = useMemo(
+    () => (isOldestFirst ? [...newestFirst].reverse() : newestFirst),
+    [isOldestFirst, newestFirst],
+  );
 
   const scrollY = useRef(new Animated.Value(0)).current;
+  const { top: insetTop } = useSafeAreaInsets();
+  // Header muncul sekaligus (tanpa fade) saat sisa cover sudah setinggi header.
+  // Fade sejak awal scroll membuat cover tembus di belakang judul.
+  const compactBarStart = HERO_HEIGHT - insetTop - COMPACT_BAR_HEIGHT;
   const compactBarOpacity = scrollY.interpolate({
-    inputRange: [0, HERO_HEIGHT - COMPACT_BAR_HEIGHT],
+    inputRange: [compactBarStart - 1, compactBarStart],
     outputRange: [0, 1],
     extrapolate: 'clamp',
   });
@@ -89,10 +85,10 @@ export default function MangaDetailScreen({
 
             <View className="px-md pt-md">
               {isMangaLoading ? (
-                <Text className="font-sans text-body-md text-ink-muted">Memuat...</Text>
+                <Text className="font-sans text-body-md text-ink-muted">Loading...</Text>
               ) : isMangaError || !manga ? (
                 <Text className="font-sans text-body-md text-ink-muted">
-                  Gagal memuat detail manga.
+                  Couldn't load manga details.
                 </Text>
               ) : (
                 <>
@@ -121,7 +117,29 @@ export default function MangaDetailScreen({
                     </Text>
                   ) : null}
 
-                  <Text className="mt-lg font-sans-semibold text-title text-ink">Chapter</Text>
+                  {lastRead ? (
+                    <Button
+                      label={lastReadLabel ? `Continue ${lastReadLabel}` : 'Continue reading'}
+                      onPress={() =>
+                        navigation.navigate('Reader', { mangaId, chapterId: lastRead.chapterId })
+                      }
+                      className="mt-lg"
+                    />
+                  ) : null}
+
+                  <View className="mt-lg flex-row items-center justify-between">
+                    <Text className="font-sans-semibold text-title text-ink">Chapter</Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => setIsOldestFirst((current) => !current)}
+                      hitSlop={8}
+                      className="flex-row items-center gap-xxs rounded-full border border-hairline bg-surface px-sm py-xxs active:bg-surface-soft">
+                      <ArrowUpDown color="#211f1c" size={14} />
+                      <Text className="font-sans-medium text-caption text-ink">
+                        {isOldestFirst ? 'Oldest first' : 'Newest first'}
+                      </Text>
+                    </Pressable>
+                  </View>
                 </>
               )}
             </View>
@@ -137,7 +155,11 @@ export default function MangaDetailScreen({
               {item.label}
             </Text>
             {item.isUnavailable ? (
-              <Text className="font-sans text-body-sm text-ink-faint">Tidak tersedia</Text>
+              <Text className="font-sans text-body-sm text-ink-faint">Unavailable</Text>
+            ) : dates?.[item.id] ? (
+              <Text className="font-sans text-body-sm text-ink-muted">
+                {formatReleaseDate(dates[item.id])}
+              </Text>
             ) : null}
           </Pressable>
         )}

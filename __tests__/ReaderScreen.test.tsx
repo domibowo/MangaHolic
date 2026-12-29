@@ -69,7 +69,7 @@ test('shows an error instead of guessing when chapter info cannot be loaded', as
   const renderer = await renderReader('c150');
 
   await waitFor(() => {
-    expect(screenText(renderer)).toContain('Gagal memuat halaman chapter.');
+    expect(screenText(renderer)).toContain('load the chapter pages.');
   });
   expect(requests.some((url) => url.pathname.startsWith('/at-home/'))).toBe(false);
 });

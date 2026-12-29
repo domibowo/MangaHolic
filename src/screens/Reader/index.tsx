@@ -1,10 +1,9 @@
 import { ArrowLeft, GalleryHorizontal, GalleryVertical } from 'lucide-react-native';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ListViewToken } from 'react-native';
 import {
   ActivityIndicator,
   FlatList,
-  Image,
   Pressable,
   StatusBar,
   Text,
@@ -13,13 +12,21 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
+import { useDispatch, useSelector } from 'react-redux';
 
-import { useGetAtHomeServerQuery, useGetChapterQuery } from '../../api/mangadexApi';
+import {
+  useGetAtHomeServerQuery,
+  useGetChapterQuery,
+  useGetMangaAggregateQuery,
+} from '../../api/mangadexApi';
 import Button from '../../components/Button';
-import type { DetailStackScreenProps } from '../../navigation/types';
+import ChapterNav from '../../components/ChapterNav';
+import ReaderPage from '../../components/ReaderPage';
+import type { DetailStackScreenProps, ReaderMode } from '../../navigation/types';
+import type { RootState } from '../../store';
+import { saveReadingPosition } from '../../store/librarySlice';
+import { adjacentChapters, flattenChapters } from '../../utils/chapters';
 import { isSameSite } from '../../utils/isSameSite';
-
-type ReaderMode = 'paged' | 'scroll';
 
 // Kebijakan API MangaDex: wajib kredit MangaDex dan grup scanlation di tempat
 // chapter dibaca.
@@ -30,12 +37,20 @@ function creditLabel(scanlationGroups: string[]) {
 }
 
 export default function ReaderScreen({ navigation, route }: DetailStackScreenProps<'Reader'>) {
-  const { chapterId } = route.params;
+  const { mangaId, chapterId } = route.params;
   const { width, height } = useWindowDimensions();
+  const dispatch = useDispatch();
+  const lastRead = useSelector((state: RootState) => state.library.lastRead?.[mangaId]);
 
   const [chromeVisible, setChromeVisible] = useState(true);
-  const [mode, setMode] = useState<ReaderMode>('paged');
-  const [currentPage, setCurrentPage] = useState(0);
+  const [mode, setMode] = useState<ReaderMode>(route.params.mode ?? 'paged');
+  // Halaman tempat daftar mulai: posisi tersimpan, lalu halaman aktif setiap
+  // kali mode baca diganti.
+  const [startPage, setStartPage] = useState(() =>
+    lastRead?.chapterId === chapterId ? lastRead.page : 0,
+  );
+  const [currentPage, setCurrentPage] = useState(startPage);
+  const [attempt, setAttempt] = useState(0);
 
   // Chapter bisa di-simulpub resmi (mis. MangaPlus) — datanya tidak
   // di-host MangaDex, jadi harus dibuka via link eksternal, bukan
@@ -44,15 +59,42 @@ export default function ReaderScreen({ navigation, route }: DetailStackScreenPro
   const {
     data: chapterMeta,
     isLoading: isChapterLoading,
-    isError: isChapterError,
+    refetch: refetchChapter,
   } = useGetChapterQuery(chapterId);
   const externalUrl = chapterMeta?.externalUrl ?? null;
   const {
     data: pages,
     isLoading: isPagesLoading,
-    isError: isPagesError,
+    refetch: refetchPages,
     // Baru fetch halaman setelah data chapter ada dan terbukti bukan eksternal.
   } = useGetAtHomeServerQuery(chapterId, { skip: !chapterMeta || Boolean(externalUrl) });
+
+  const { data: volumes } = useGetMangaAggregateQuery({ mangaId });
+  const { current, previous, next } = adjacentChapters(
+    flattenChapters(volumes ?? []),
+    chapterId,
+  );
+  // `replace`: state halaman mulai bersih, dan tombol back tetap ke detail.
+  const openChapter = (id: string) =>
+    navigation.replace('Reader', {
+      mangaId,
+      chapterId: id,
+      mode: mode === 'scroll' ? mode : undefined,
+    });
+  const chapterNav = (
+    <ChapterNav
+      label={current?.label}
+      onPrevious={previous && (() => openChapter(previous.id))}
+      onNext={next && (() => openChapter(next.id))}
+    />
+  );
+
+  const isReadable = Boolean(externalUrl) || Boolean(pages?.pageUrls.length);
+  useEffect(() => {
+    if (isReadable) {
+      dispatch(saveReadingPosition({ mangaId, chapterId, page: currentPage }));
+    }
+  }, [dispatch, isReadable, mangaId, chapterId, currentPage]);
 
   const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 60 }).current;
   const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: ListViewToken[] }) => {
@@ -96,6 +138,9 @@ export default function ReaderScreen({ navigation, route }: DetailStackScreenPro
           // ke situs `externalUrl`.
           onShouldStartLoadWithRequest={(request) => isSameSite(request.url, externalUrl)}
         />
+        <SafeAreaView edges={['bottom']} className="items-center py-xs">
+          {chapterNav}
+        </SafeAreaView>
       </View>
     );
   }
@@ -108,23 +153,32 @@ export default function ReaderScreen({ navigation, route }: DetailStackScreenPro
     );
   }
 
-  if (isChapterError || isPagesError || !pages || pages.pageUrls.length === 0) {
+  // Data yang sudah ada tetap dipakai walau permintaan ulangnya gagal.
+  if (!chapterMeta || !pages || pages.pageUrls.length === 0) {
     return (
       <View className="flex-1 items-center justify-center bg-black px-lg">
         <Text className="text-center font-sans text-body-md text-on-dark">
-          Gagal memuat halaman chapter.
+          Couldn't load the chapter pages.
         </Text>
         <Button
-          label="Kembali"
-          variant="ghost"
+          label="Try again"
+          onPress={() => (chapterMeta ? refetchPages() : refetchChapter())}
+          className="mt-md"
+        />
+        <Button
+          label="Go back"
+          variant="secondary"
           onPress={() => navigation.goBack()}
-          className="mt-sm"
+          className="mt-sm bg-surface"
         />
       </View>
     );
   }
 
   const pageUrls = pages.pageUrls;
+  const initialPage = Math.min(startPage, pageUrls.length - 1);
+  const pageHeight = mode === 'paged' ? height : width * 1.5;
+  const pageLength = mode === 'paged' ? width : pageHeight;
 
   // `Pressable` untuk toggle chrome SENGAJA ditaruh di dalam `renderItem`
   // (anak dari FlatList), BUKAN membungkus seluruh FlatList. Membungkus
@@ -140,39 +194,34 @@ export default function ReaderScreen({ navigation, route }: DetailStackScreenPro
     <View className="flex-1 bg-black">
       <StatusBar hidden={!chromeVisible} />
 
-      {mode === 'paged' ? (
-        <FlatList
-          data={pageUrls}
-          keyExtractor={(url, index) => `${index}-${url}`}
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          viewabilityConfig={viewabilityConfig}
-          onViewableItemsChanged={onViewableItemsChanged}
-          renderItem={({ item }) => (
-            <Pressable onPress={toggleChrome} style={{ width, height }}>
-              <Image source={{ uri: item }} style={{ width, height }} resizeMode="contain" />
-            </Pressable>
-          )}
-        />
-      ) : (
-        <FlatList
-          data={pageUrls}
-          keyExtractor={(url, index) => `${index}-${url}`}
-          viewabilityConfig={viewabilityConfig}
-          onViewableItemsChanged={onViewableItemsChanged}
-          renderItem={({ item }) => (
-            <Pressable onPress={toggleChrome}>
-              <Image
-                source={{ uri: item }}
-                style={{ width }}
-                className="aspect-[2/3]"
-                resizeMode="contain"
-              />
-            </Pressable>
-          )}
-        />
-      )}
+      <FlatList
+        // Daftar dibuat ulang saat mode diganti, supaya mulai di halaman yang sama.
+        key={mode}
+        data={pageUrls}
+        keyExtractor={(url, index) => `${index}-${url}`}
+        horizontal={mode === 'paged'}
+        pagingEnabled={mode === 'paged'}
+        showsHorizontalScrollIndicator={false}
+        initialScrollIndex={initialPage}
+        getItemLayout={(_, index) => ({ length: pageLength, offset: pageLength * index, index })}
+        extraData={attempt}
+        viewabilityConfig={viewabilityConfig}
+        onViewableItemsChanged={onViewableItemsChanged}
+        renderItem={({ item }) => (
+          <ReaderPage
+            uri={item}
+            width={width}
+            height={pageHeight}
+            onPress={toggleChrome}
+            attempt={attempt}
+            onRetry={() => {
+              setAttempt((value) => value + 1);
+              // Kebijakan MangaDex: gambar gagal dimuat, minta server baru.
+              refetchPages();
+            }}
+          />
+        )}
+      />
 
       {chromeVisible ? (
         // SafeAreaView, bukan padding tetap: tinggi notch/Dynamic Island beda
@@ -196,7 +245,12 @@ export default function ReaderScreen({ navigation, route }: DetailStackScreenPro
               </Text>
             </View>
             <Pressable
-              onPress={() => setMode((current) => (current === 'paged' ? 'scroll' : 'paged'))}
+              accessibilityRole="button"
+              accessibilityLabel="Switch reading mode"
+              onPress={() => {
+                setStartPage(currentPage);
+                setMode(mode === 'paged' ? 'scroll' : 'paged');
+              }}
               hitSlop={16}
               className="h-10 w-10 items-center justify-center rounded-full bg-black/60">
               {mode === 'paged' ? (
@@ -212,9 +266,10 @@ export default function ReaderScreen({ navigation, route }: DetailStackScreenPro
       {chromeVisible ? (
         <SafeAreaView
           edges={['bottom']}
-          pointerEvents="none"
+          pointerEvents="box-none"
           className="absolute inset-x-0 bottom-0 items-center px-md">
-          <View className="mb-xs rounded-full bg-black/60 px-md py-xxs">
+          {chapterNav}
+          <View pointerEvents="none" className="my-xs rounded-full bg-black/60 px-md py-xxs">
             <Text className="text-center font-sans text-caption text-on-dark" numberOfLines={2}>
               {creditLabel(chapterMeta?.scanlationGroups ?? [])}
             </Text>

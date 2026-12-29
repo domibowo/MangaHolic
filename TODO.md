@@ -316,7 +316,7 @@ huruf per keyevent) dan hasilnya normal seperti disebut di atas.
       scrim gradient gelap seperti disebut DESIGN.md, supaya tidak perlu
       dependency baru (`react-native-linear-gradient`) untuk manfaat visual
       yang relatif kecil. Kedua tombol selalu terlihat (tidak ikut fade),
-      cuma compact bar di baliknya yang fade in/out.
+      cuma compact bar di baliknya yang muncul/hilang.
 - [x] Deskripsi/sinopsis (dari `getMangaDetail`) + daftar chapter (dari
       `getMangaAggregate`, bukan `getMangaFeed` — lebih ringan, sesuai
       catatan Milestone 2) — tiap baris `Vol. X Ch. Y`, chapter
@@ -462,21 +462,70 @@ Ch. 155 (halaman gambar).
 - [x] Verifikasi ulang persistence: bookmark bertahan setelah app
       di-kill total dan dibuka ulang — diuji dengan manga asli di simulator
       iOS (iPhone 17 Pro, iOS 26.3), termasuk hapus bookmark dari detail.
-      **Android belum diuji ulang.**
+      Di emulator Android 16: tambah bookmark dan persistence OK.
 
 ## Milestone 10 — Polish & Fitur Lanjutan (backlog, belum diurutkan)
 
+- [x] Teks tampilan app dalam bahasa Inggris (catatan internal dan komentar
+      tetap bahasa Indonesia)
+- [x] MangaDetail: compact bar tidak lagi fade sejak awal scroll (cover tembus
+      di belakang judul). Sekarang muncul solid saat sisa cover sudah setinggi
+      bar (tinggi cover − inset atas − 56). Diverifikasi di simulator iPhone 17
+      Pro dan emulator Android 16.
 - [x] Filter domain WebView bisa ditembus (akhiran nama domain, `.co.jp`, dan
       trik `@` di URL) — lihat [DECISIONS.md #015](./DECISIONS.md). Diuji
-      lewat Jest; halaman resmi tetap termuat di simulator iOS.
+      lewat Jest; halaman resmi tetap termuat di simulator iOS. Di emulator
+      Android 16, redirect ke domain lain (termasuk trik `@`) diblokir.
 - [x] Kredit grup scanlation + MangaDex di Reader (wajib menurut kebijakan
       API MangaDex): bar bawah untuk chapter biasa, header untuk chapter
-      eksternal. Diverifikasi di simulator iOS; **Android belum diuji.**
+      eksternal. Diverifikasi di simulator iOS dan emulator Android 16.
 - [x] Reader di iOS: indikator halaman "X / Y" tertutup Dynamic Island —
       overlay sekarang di dalam `SafeAreaView` (dulu `pt-xl` tetap).
-      Diverifikasi di simulator iPhone 17 Pro; **Android belum diuji ulang.**
-- [ ] MangaDetail: chapter tanpa volume (biasanya yang terbaru) terurut di
-      bawah semua volume
+      Diverifikasi di simulator iPhone 17 Pro dan emulator Android 16.
+- [x] MangaDetail: chapter tanpa volume (biasanya yang terbaru) terurut di
+      bawah semua volume — sekarang diurutkan menurut nomor chapter
+      ([DECISIONS.md #016](./DECISIONS.md))
+- [x] MangaDetail: tombol "Newest first" / "Oldest first" di samping judul
+      Chapter. Diverifikasi di simulator iPhone 17 Pro dan emulator Android 16.
+      Pilihan urutan belum disimpan.
+- [x] Browse & Search: infinite scroll, 20 manga per halaman
+      ([DECISIONS.md #017](./DECISIONS.md)). Ganti genre atau kata kunci
+      kembali ke atas; gagal memuat halaman lanjutan menampilkan "Try again"
+      tanpa menghapus yang sudah tampil. Diverifikasi di simulator iPhone 17
+      Pro dan emulator Android 16 ("Try again" diuji di Android dengan
+      jaringan diputus).
+- [x] Grid memakai thumbnail `.512.jpg`, bukan cover asli yang lambat muncul
+      saat scroll cepat ([DECISIONS.md #018](./DECISIONS.md)). Diverifikasi di
+      emulator Android 16.
+- [x] Search: selama keyboard terbuka, tap pertama dulu cuma menutup keyboard;
+      sekarang langsung mengenai card atau "Try again". Card diverifikasi di
+      emulator Android 16.
+- [x] Reader: tombol chapter sebelum/sesudah, juga di chapter eksternal; mode
+      baca ikut terbawa ([DECISIONS.md #019](./DECISIONS.md)). Diverifikasi di
+      simulator iPhone 17 Pro (termasuk di bawah WebView) dan emulator
+      Android 16.
+- [x] Posisi baca terakhir disimpan per manga; MangaDetail menampilkan tombol
+      "Continue …". Diverifikasi di simulator iOS dan emulator Android 16
+      (tombol masih ada setelah app ditutup paksa).
+- [x] Pesan dan "Try again" saat halaman atau chapter gagal dimuat.
+      Diverifikasi di emulator Android 16 dengan jaringan diputus. Satu tap
+      memuat ulang semua halaman yang gagal (diuji lewat Jest).
+- [x] Browse: chip genre diganti dropdown checkbox, bisa pilih beberapa
+      ([DECISIONS.md #020](./DECISIONS.md)). Diverifikasi di simulator iPhone 17
+      Pro dan emulator Android 16, termasuk saat tombol menempel di atas dan di
+      layar kecil (720×1280, daftar bisa digulung).
+- [x] Browse: filter status dan urutan Popular / Top rated / Updated / Newest
+      ([DECISIONS.md #021](./DECISIONS.md)). Diverifikasi di simulator iPhone 17
+      Pro dan emulator Android 16 (tiga tombol sebaris di layar 360 dp).
+- [x] Browse tiga bagian: New chapters, Most popular, All manga
+      ([DECISIONS.md #022](./DECISIONS.md)). Diverifikasi di simulator iPhone 17
+      Pro dan emulator Android 16 (layar 360 dp).
+- [x] Browse: pull-to-refresh untuk ketiga bagian. Diverifikasi di simulator
+      iPhone 17 Pro dan emulator Android 16.
+- [x] MangaDetail: tanggal rilis tiap chapter ([DECISIONS.md #023](./DECISIONS.md)).
+      Diverifikasi di simulator iPhone 17 Pro.
+- [ ] Zoom halaman di Reader (di Android butuh dependency baru — usulkan dulu)
+- [ ] Lapor hasil muat gambar ke MangaDex@Home (diminta aturan API MangaDex)
 - [ ] Dark mode (NativeWind `dark:` variant)
 - [ ] Offline cache untuk chapter yang sudah dibaca
 - [ ] App icon & splash screen sesuai DESIGN.md

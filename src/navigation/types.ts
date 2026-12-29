@@ -11,7 +11,13 @@ import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
  * per-tab) supaya bisa dipakai di ketiga stack tanpa duplikasi komponen.
  */
 export type MangaDetailParams = { mangaId: string };
-export type ReaderParams = { mangaId: string; chapterId: string };
+export type ReaderMode = 'paged' | 'scroll';
+export type ReaderParams = {
+  mangaId: string;
+  chapterId: string;
+  /** Diteruskan saat pindah chapter, supaya mode baca tidak kembali ke awal. */
+  mode?: ReaderMode;
+};
 
 export type DetailStackParamList = {
   MangaDetail: MangaDetailParams;

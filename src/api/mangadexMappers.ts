@@ -4,6 +4,7 @@ import type {
   AggregateVolume,
   Author,
   Chapter,
+  LatestChapter,
   Manga,
   MangaListItem,
   MangaStatus,
@@ -63,6 +64,7 @@ export interface RawChapter {
     title: string | null;
     translatedLanguage: string;
     publishAt: string;
+    readableAt: string;
     externalUrl: string | null;
     pages: number;
   };
@@ -145,6 +147,12 @@ export function buildCoverUrl(mangaId: string, fileName: string | null): string 
   return `${MANGADEX_PROXY_BASE_URL}/covers/${mangaId}/${fileName}`;
 }
 
+/** Versi 512px buatan MangaDex: card grid tidak butuh gambar asli yang bisa MB-an. */
+function buildThumbnailUrl(mangaId: string, fileName: string | null): string | null {
+  const original = buildCoverUrl(mangaId, fileName);
+  return original && `${original}.512.jpg`;
+}
+
 function mapPeopleByType(relationships: RawRelationship[], type: 'author' | 'artist'): Author[] {
   return relationships
     .filter((r) => r.type === type && typeof r.attributes?.name === 'string')
@@ -155,7 +163,7 @@ export function mapMangaListItem(raw: RawManga): MangaListItem {
   return {
     id: raw.id,
     title: pickTitle(raw.attributes.title ?? {}, raw.attributes.altTitles ?? []),
-    coverUrl: buildCoverUrl(raw.id, findCoverFileName(raw.relationships ?? [])),
+    coverUrl: buildThumbnailUrl(raw.id, findCoverFileName(raw.relationships ?? [])),
     status: raw.attributes.status,
     tags: (raw.attributes.tags ?? []).map(mapTag),
   };
@@ -164,6 +172,8 @@ export function mapMangaListItem(raw: RawManga): MangaListItem {
 export function mapManga(raw: RawManga): Manga {
   return {
     ...mapMangaListItem(raw),
+    // Cover besar di halaman detail tetap pakai gambar asli.
+    coverUrl: buildCoverUrl(raw.id, findCoverFileName(raw.relationships ?? [])),
     description: pickLocalized(raw.attributes.description),
     authors: mapPeopleByType(raw.relationships ?? [], 'author'),
     artists: mapPeopleByType(raw.relationships ?? [], 'artist'),
@@ -187,6 +197,22 @@ export function mapChapter(raw: RawChapter): Chapter {
       .filter((r) => r.type === 'scanlation_group' && typeof r.attributes?.name === 'string')
       .map((r) => r.attributes!.name as string),
   };
+}
+
+/** Feed terbaru-dulu -> chapter terbaru tiap manga, urutan dipertahankan. */
+export function mapLatestChapters(raw: RawChapter[], limit: number): LatestChapter[] {
+  const byManga = new Map<string, LatestChapter>();
+  for (const { attributes, relationships } of raw) {
+    const mangaId = relationships?.find((r) => r.type === 'manga')?.id;
+    if (mangaId && !byManga.has(mangaId)) {
+      byManga.set(mangaId, {
+        mangaId,
+        chapter: attributes.chapter,
+        readableAt: attributes.readableAt,
+      });
+    }
+  }
+  return [...byManga.values()].slice(0, limit);
 }
 
 /**

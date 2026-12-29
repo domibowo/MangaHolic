@@ -5,16 +5,22 @@ workflow) and TypeScript on top of the [MangaDex API](https://api.mangadex.org/d
 
 | Browse | Search | Detail | Library |
 |---|---|---|---|
-| <img src="docs/screenshots/browse.png" width="200" alt="Browse screen with genre filter chips"> | <img src="docs/screenshots/search.png" width="200" alt="Search results for Frieren"> | <img src="docs/screenshots/detail.png" width="200" alt="Manga detail screen"> | <img src="docs/screenshots/library.png" width="200" alt="Library with bookmarked manga"> |
+| <img src="docs/screenshots/browse.png" width="200" alt="Browse screen with new chapters, most popular and all manga sections"> | <img src="docs/screenshots/search.png" width="200" alt="Search results for Frieren"> | <img src="docs/screenshots/detail.png" width="200" alt="Manga detail screen"> | <img src="docs/screenshots/library.png" width="200" alt="Library with bookmarked manga"> |
 
 ## Features
 
-- **Browse** the most followed manga, filtered by genre.
-- **Search** by title, with debounced input.
-- **Manga detail** with cover, authors, tags, synopsis and chapter list.
-- **Reader** with page-by-page and continuous scroll modes. Chapters that are
+- **Browse** in three sections: the latest English chapters, the ten most
+  followed manga, and every manga with infinite scroll. Filter the last one by
+  genre and publication status, and sort it by rating, popularity, latest
+  update or newest. Pull down to reload all three.
+- **Search** by title, with debounced input and infinite scroll.
+- **Manga detail** with cover, authors, tags, synopsis and chapter list with upload dates,
+  sortable newest or oldest first.
+- **Reader** with page-by-page and continuous scroll modes, previous and next
+  chapter buttons, and a retry for pages that fail to load. Chapters that are
   only published on an official external site open in an in-app WebView.
   The Reader credits the scanlation group and MangaDex.
+- **Continue reading** from the last chapter and page of each manga.
 - **Library** of bookmarked manga, stored on the device.
 
 ## Tech stack
@@ -39,17 +45,20 @@ Screens ──► RTK Query (src/api) ──► Cloudflare Worker ──► api.
 
 - `src/api` is the only layer that touches the network. It maps raw MangaDex
   responses to the app's own types, so screens never see the API's shape.
-- Server data stays in the RTK Query cache. Only bookmarks are persisted.
+- Server data stays in the RTK Query cache. Only bookmarks and reading
+  positions are persisted.
 - Components receive props only; screens own data and navigation.
 
 ```
 src/
 ├── api/          RTK Query endpoints, response mappers
 ├── components/   Reusable UI
+├── hooks/        Hooks shared between screens
 ├── navigation/   Tab and stack navigators
 ├── screens/      Browse, Search, Library, MangaDetail, Reader
-├── store/        Redux store, bookmarks, MMKV adapter
-└── types/        Domain types
+├── store/        Redux store, bookmarks and reading positions, MMKV adapter
+├── types/        Domain types
+└── utils/        Pure helpers, such as chapter ordering
 ```
 
 ## Why there is a proxy
@@ -130,14 +139,17 @@ Screen tests run against the real Redux store, with only `fetch` faked.
 
 ## Status and known limitations
 
-The manga MVP is feature complete. It was built and checked on an Android
-emulator; the Library screen and the latest Reader changes have so far only
-been checked on the iOS Simulator.
+The manga MVP is feature complete and was checked on the iOS Simulator and an
+Android emulator.
 
-- Browse and Search stop at 20 results (no infinite scroll yet).
 - Manga with no English chapters show an empty chapter list without a message.
-- Chapters without a volume number are listed below all volumes.
 - There is no content rating filter.
+- The Reader has no pinch-to-zoom.
+- Image load results are not reported to MangaDex@Home, which the MangaDex API
+  rules ask for.
+- On Android, `react-native-webview` allows a navigation if the domain check
+  does not answer within 250 ms, so a redirect can slip through on a slow
+  device.
 - The library needs a connection to display, since only ids are stored.
 - App icon, splash screen, dark mode and release signing are not done.
 
