@@ -26,7 +26,30 @@ const volume = (name: string, chapters: string[]) => ({
   ),
 });
 
-function detailReply(url: URL) {
+/** `id chapter -> readableAt`, dibagi menurut `offset` seperti `/feed`. */
+type FeedDates = Record<number, Record<string, string>>;
+
+function feedReply(url: URL, dates: FeedDates | 'fail') {
+  if (dates === 'fail') {
+    return { status: 500, body: { errors: [{ detail: 'boom' }] } };
+  }
+  const page = dates[Number(url.searchParams.get('offset'))] ?? {};
+  return {
+    body: {
+      data: Object.entries(page).map(([id, readableAt]) => ({
+        id,
+        type: 'chapter',
+        attributes: { readableAt },
+      })),
+      total: Object.keys(dates).length > 1 ? 501 : Object.keys(page).length,
+    },
+  };
+}
+
+function detailReply(url: URL, dates: FeedDates | 'fail') {
+  if (url.pathname.endsWith('/feed')) {
+    return feedReply(url, dates);
+  }
   if (url.pathname.endsWith('/aggregate')) {
     return {
       body: {
@@ -61,8 +84,9 @@ async function renderDetail(
   insetTop: number,
   lastRead?: Record<string, { chapterId: string; page: number }>,
   navigation = { navigate: jest.fn(), goBack: jest.fn() },
+  dates: FeedDates | 'fail' = {},
 ) {
-  fakeProxy(detailReply);
+  const requests = fakeProxy((url) => detailReply(url, dates));
   const props: any = {
     navigation,
     route: { params: { mangaId: 'm1' } },
@@ -78,7 +102,7 @@ async function renderDetail(
     createTestStore([], lastRead),
   );
   await waitFor(() => expect(screenText(renderer)).toContain('Vol. 1 Ch. 1'));
-  return renderer;
+  return Object.assign(renderer, { requests });
 }
 
 async function scrollTo(renderer: ReactTestRenderer.ReactTestRenderer, y: number) {
@@ -185,4 +209,35 @@ test('has no continue button before anything is read', async () => {
   const renderer = await renderDetail(62);
 
   expect(screenText(renderer)).not.toContain('Continue');
+});
+
+test('shows when each English chapter was uploaded, recent ones as an age', async () => {
+  const renderer = await renderDetail(62, undefined, undefined, {
+    0: {
+      c10: new Date(Date.now() - 2 * 3600_000).toISOString(),
+      c5: '2020-12-13T12:00:00+00:00',
+    },
+  });
+
+  await waitFor(() => expect(screenText(renderer)).toContain('Chapter 102h ago'));
+  expect(screenText(renderer)).toContain('Chapter 5Dec 13, 2020');
+  const feed = renderer.requests.find((url) => url.pathname.endsWith('/feed'))!;
+  expect(feed.searchParams.getAll('translatedLanguage[]')).toEqual(['en']);
+});
+
+// Satu balasan `/feed` paling banyak 500 chapter.
+test('gets the dates of chapters past the first page too', async () => {
+  const renderer = await renderDetail(62, undefined, undefined, {
+    0: { c10: '2021-03-05T12:00:00+00:00' },
+    500: { c1: '2019-01-09T12:00:00+00:00' },
+  });
+
+  await waitFor(() => expect(screenText(renderer)).toContain('Vol. 1 Ch. 1Jan 9, 2019'));
+});
+
+test('still lists the chapters when their dates cannot be loaded', async () => {
+  const renderer = await renderDetail(62, undefined, undefined, 'fail');
+  await ReactTestRenderer.act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)));
+
+  expect(chapterLabels(renderer)).toEqual(NEWEST_FIRST);
 });

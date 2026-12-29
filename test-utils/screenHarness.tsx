@@ -25,12 +25,12 @@ afterEach(() => {
 type FakeReply = { status?: number; body: unknown };
 
 /** Palsukan proxy MangaDex di level `fetch` — store & RTK Query tetap asli. */
-export function fakeProxy(handler: (url: URL) => FakeReply) {
+export function fakeProxy(handler: (url: URL) => FakeReply | Promise<FakeReply>) {
   const requests: URL[] = [];
   jest.spyOn(globalThis, 'fetch').mockImplementation(async (input: any) => {
     const url = new URL(typeof input === 'string' ? input : input.url);
     requests.push(url);
-    const { status = 200, body } = handler(url);
+    const { status = 200, body } = await handler(url);
     return new Response(JSON.stringify(body), {
       status,
       headers: { 'Content-Type': 'application/json' },

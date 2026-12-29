@@ -41,6 +41,14 @@ export interface Chapter {
   scanlationGroups: string[];
 }
 
+/** Satu baris feed chapter terbaru; data manganya diambil terpisah. */
+export interface LatestChapter {
+  mangaId: string;
+  chapter: string | null;
+  /** Kapan chapter bisa dibaca (ISO 8601). */
+  readableAt: string;
+}
+
 export interface AggregateChapter {
   chapter: string;
   id: string;

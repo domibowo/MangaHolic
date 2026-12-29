@@ -4,7 +4,11 @@ import { Animated, Image, Pressable, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 
-import { useGetMangaAggregateQuery, useGetMangaDetailQuery } from '../../api/mangadexApi';
+import {
+  useGetChapterDatesQuery,
+  useGetMangaAggregateQuery,
+  useGetMangaDetailQuery,
+} from '../../api/mangadexApi';
 import Badge from '../../components/Badge';
 import Button from '../../components/Button';
 import Chip, { type ChipTone } from '../../components/Chip';
@@ -12,6 +16,7 @@ import type { DetailStackScreenProps } from '../../navigation/types';
 import { addBookmark, removeBookmark } from '../../store/librarySlice';
 import type { RootState } from '../../store';
 import { findChapter, flattenChapters, type ChapterRow } from '../../utils/chapters';
+import { formatReleaseDate } from '../../utils/time';
 
 const HERO_HEIGHT = 320;
 const COMPACT_BAR_HEIGHT = 56;
@@ -30,6 +35,8 @@ export default function MangaDetailScreen({
   const { data: manga, isLoading: isMangaLoading, isError: isMangaError } =
     useGetMangaDetailQuery(mangaId);
   const { data: volumes } = useGetMangaAggregateQuery({ mangaId });
+  // Menyusul; daftar chapternya tidak menunggu tanggal.
+  const { data: dates } = useGetChapterDatesQuery(mangaId);
   const [isOldestFirst, setIsOldestFirst] = useState(false);
   const newestFirst = useMemo(() => flattenChapters(volumes ?? []), [volumes]);
   const lastRead = useSelector((state: RootState) => state.library.lastRead?.[mangaId]);
@@ -149,6 +156,10 @@ export default function MangaDetailScreen({
             </Text>
             {item.isUnavailable ? (
               <Text className="font-sans text-body-sm text-ink-faint">Unavailable</Text>
+            ) : dates?.[item.id] ? (
+              <Text className="font-sans text-body-sm text-ink-muted">
+                {formatReleaseDate(dates[item.id])}
+              </Text>
             ) : null}
           </Pressable>
         )}

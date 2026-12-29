@@ -42,7 +42,14 @@ async function openBrowse({ noResultsWithStatus = false } = {}) {
   const renderer = await renderWithStore(<BrowseScreen {...props} />, createTestStore());
   await waitFor(() => expect(screenText(renderer)).toContain('Manga'));
 
-  const searches = () => requests.filter((url) => url.pathname.endsWith('/manga'));
+  // Request milik rak (ids, atau urut followedCount) bukan bagian grid "All manga".
+  const searches = () =>
+    requests.filter(
+      (url) =>
+        url.pathname.endsWith('/manga') &&
+        !url.searchParams.has('ids[]') &&
+        !url.searchParams.has('order[followedCount]'),
+    );
   return { renderer, searches, lastSearch: () => searches()[searches().length - 1].searchParams };
 }
 
@@ -91,25 +98,25 @@ test('filters by any of the checked statuses once Apply is pressed', async () =>
   expect(screenText(renderer)).toContain('Status (2)');
 });
 
-test('sorts by most popular until another order is picked, without an Apply step', async () => {
+test('sorts by rating until another order is picked, without an Apply step', async () => {
   const { renderer, lastSearch } = await openBrowse();
-  expect(lastSearch().get('order[followedCount]')).toBe('desc');
-  expect(screenText(renderer)).toContain('Popular');
+  expect(lastSearch().get('order[rating]')).toBe('desc');
+  expect(screenText(renderer)).toContain('Top rated');
   const scrollToOffset = jest.spyOn(FlatList.prototype, 'scrollToOffset');
 
   await press(renderer, 'Sort by');
   expect(options(renderer, 'radio')).toEqual({
-    Popular: true,
-    'Top rated': false,
+    Popular: false,
+    'Top rated': true,
     Updated: false,
     Newest: false,
   });
-  await press(renderer, 'Top rated');
+  await press(renderer, 'Newest');
 
   expect(options(renderer, 'radio')).toEqual({});
-  await waitFor(() => expect(lastSearch().get('order[rating]')).toBe('desc'));
-  expect(lastSearch().has('order[followedCount]')).toBe(false);
-  expect(screenText(renderer)).toContain('Top rated');
+  await waitFor(() => expect(lastSearch().get('order[createdAt]')).toBe('desc'));
+  expect(lastSearch().has('order[rating]')).toBe(false);
+  expect(screenText(renderer)).toContain('Newest');
   expect(scrollToOffset).toHaveBeenCalledWith({ offset: 0, animated: false });
 });
 
@@ -130,7 +137,7 @@ test.each([
 test('applies genre, status and order together, and says when nothing matches', async () => {
   const { renderer, lastSearch } = await openBrowse({ noResultsWithStatus: true });
 
-  await press(renderer, 'Sort by', 'Top rated');
+  await press(renderer, 'Sort by', 'Newest');
   await press(renderer, 'Filter by genre', 'Action', 'Apply');
   await press(renderer, 'Filter by status', 'Ongoing', 'Apply');
 
@@ -139,5 +146,5 @@ test('applies genre, status and order together, and says when nothing matches', 
   );
   expect(lastSearch().getAll('includedTags[]')).toEqual(['t-action']);
   expect(lastSearch().getAll('status[]')).toEqual(['ongoing']);
-  expect(lastSearch().get('order[rating]')).toBe('desc');
+  expect(lastSearch().get('order[createdAt]')).toBe('desc');
 });

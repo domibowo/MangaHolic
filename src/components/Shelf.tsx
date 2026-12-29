@@ -1,0 +1,61 @@
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import type { ReactNode } from 'react';
+
+import Button from './Button';
+
+interface ShelfProps {
+  title: string;
+  /** Tinggi isi rak, supaya grid di bawahnya tidak melompat saat data datang. */
+  height: number;
+  isLoading: boolean;
+  isError: boolean;
+  isEmpty: boolean;
+  onRetry: () => void;
+  testID: string;
+  children: ReactNode;
+}
+
+/** Satu bagian Browse yang digeser ke samping, dengan state-nya sendiri. */
+export default function Shelf({
+  title,
+  height,
+  isLoading,
+  isError,
+  isEmpty,
+  onRetry,
+  testID,
+  children,
+}: ShelfProps) {
+  let body: ReactNode;
+  if (isLoading) {
+    body = <ActivityIndicator color="#211f1c" />;
+  } else if (isError) {
+    body = (
+      <>
+        <Text className="font-sans text-body-sm text-ink-muted">Couldn't load this list.</Text>
+        <Button label="Try again" variant="secondary" onPress={onRetry} className="mt-xs" />
+      </>
+    );
+  } else if (isEmpty) {
+    body = <Text className="font-sans text-body-sm text-ink-muted">Nothing here yet.</Text>;
+  }
+
+  return (
+    <View className="pb-md" testID={testID}>
+      <Text className="px-md pb-xs font-heading text-heading-2 text-ink">{title}</Text>
+      {body ? (
+        <View className="items-center justify-center" style={{ height }}>
+          {body}
+        </View>
+      ) : (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ height }}
+          contentContainerClassName="gap-sm px-md">
+          {children}
+        </ScrollView>
+      )}
+    </View>
+  );
+}

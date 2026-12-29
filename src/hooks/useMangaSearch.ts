@@ -4,6 +4,7 @@ import { useSearchMangaInfiniteQuery, type MangaSearchArgs } from '../api/mangad
 
 /** Hasil `/manga` halaman demi halaman, dalam bentuk props untuk `MangaGrid`. */
 export function useMangaSearch(args: MangaSearchArgs, options?: { skip?: boolean }) {
+  const query = useSearchMangaInfiniteQuery(args, options);
   const {
     data,
     currentData,
@@ -14,7 +15,10 @@ export function useMangaSearch(args: MangaSearchArgs, options?: { skip?: boolean
     hasNextPage,
     fetchNextPage,
     refetch,
-  } = useSearchMangaInfiniteQuery(args, options);
+  } = query;
+  // Ada di hasil hook, tapi tidak di tipenya.
+  const isFetchNextPageError =
+    'isFetchNextPageError' in query && query.isFetchNextPageError === true;
 
   // Urutan "populer" bisa bergeser di antara dua request, jadi halaman
   // berikutnya bisa mengulang manga yang sudah ada.
@@ -23,23 +27,24 @@ export function useMangaSearch(args: MangaSearchArgs, options?: { skip?: boolean
     return items && [...new Map(items.map((manga) => [manga.id, manga])).values()];
   }, [data]);
 
-  // Error padahal hasil untuk pencarian ini sudah ada = halaman lanjutan gagal.
-  const hasLoadMoreError = isError && Boolean(currentData);
 
   return {
     data: mangaList,
     isLoading,
-    // Gagal memuat halaman lanjutan tidak boleh menghapus yang sudah tampil.
-    isError: isError && !hasLoadMoreError,
+    // Gagal memuat halaman lanjutan atau memuat ulang tidak boleh menghapus
+    // yang sudah tampil.
+    isError: isError && !currentData,
     onRetry: refetch,
+    /** Muat ulang dari halaman pertama saja; halaman lanjutan dibuang. */
+    refresh: () => refetch({ refetchCachedPages: false }),
     onEndReached: () => {
       // Setelah gagal, tunggu tombol "Try again" supaya tidak dicoba terus.
-      if (hasNextPage && !isFetching && !hasLoadMoreError) {
+      if (hasNextPage && !isFetching && !isFetchNextPageError) {
         fetchNextPage();
       }
     },
     isLoadingMore: isFetchingNextPage,
-    hasLoadMoreError,
+    hasLoadMoreError: isFetchNextPageError,
     onRetryLoadMore: () => {
       fetchNextPage();
     },

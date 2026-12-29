@@ -1,7 +1,7 @@
 /**
  * @format
  */
-import { Modal } from 'react-native';
+import { Dimensions, Modal } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 
 import BrowseScreen from '../src/screens/Browse';
@@ -55,7 +55,13 @@ async function openBrowse({ noMatchAbove = Infinity } = {}) {
   /** `includedTags[]` dari tiap request `/manga` setelah yang pertama. */
   const filters = () =>
     requests
-      .filter((url) => url.pathname.endsWith('/manga'))
+      // Request milik rak Browse bukan bagian grid "All manga".
+      .filter(
+        (url) =>
+          url.pathname.endsWith('/manga') &&
+          !url.searchParams.has('ids[]') &&
+          !url.searchParams.has('order[followedCount]'),
+      )
       .slice(1)
       .map((url) => url.searchParams.getAll('includedTags[]'));
 
@@ -169,7 +175,8 @@ test('says so when no manga has all of the checked genres', async () => {
 // sentuhan: letak sentuhan di layar dikurangi letaknya di dalam tombol.
 test('opens right under the button wherever it currently sits on screen', async () => {
   const { renderer } = await openBrowse();
-  const panelTop = () => renderer.root.findAllByProps({ testID: 'genre-panel' })[0].props.style.top;
+  const panelTop = () =>
+    renderer.root.findAllByProps({ testID: 'genre-panel-space' })[0].props.style.top;
   const tapAt = (pageY: number, locationY: number) =>
     ReactTestRenderer.act(async () => {
       trigger(renderer).props.onPress({ nativeEvent: { pageY, locationY } });
@@ -181,4 +188,21 @@ test('opens right under the button wherever it currently sits on screen', async 
   await press(renderer, 'Close genre filter');
   await tapAt(280, 8);
   expect(panelTop()).toBe(280 - 8 + 36 + 4);
+});
+
+// Di Browse tombolnya berada di bawah dua rak, sering dekat dasar layar.
+test('opens above the button when the button sits low on the screen', async () => {
+  const { renderer } = await openBrowse();
+  const { height } = Dimensions.get('window');
+  const buttonTop = height - 60;
+
+  await ReactTestRenderer.act(async () => {
+    trigger(renderer).props.onPress({ nativeEvent: { pageY: buttonTop + 10, locationY: 10 } });
+  });
+
+  // Ruang di atas tombol, dengan panel menempel ke dasar ruang itu.
+  const space = renderer.root.findAllByProps({ testID: 'genre-panel-space' })[0].props.style;
+  expect(space).toEqual({ height: buttonTop - 4 });
+  const panel = renderer.root.findAllByProps({ testID: 'genre-panel' })[0].props.style;
+  expect(panel).toEqual({ maxHeight: buttonTop - 4 - 48 });
 });

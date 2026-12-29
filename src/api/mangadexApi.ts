@@ -5,6 +5,7 @@ import type {
   Author,
   Chapter,
   ChapterPages,
+  LatestChapter,
   Manga,
   MangaListItem,
   MangaStatus,
@@ -18,6 +19,7 @@ import {
   mapAggregate,
   mapAuthor,
   mapChapter,
+  mapLatestChapters,
   mapManga,
   mapMangaListItem,
   mapTag,
@@ -80,6 +82,12 @@ function normalizeError(error: FetchBaseQueryError): NormalizedApiError {
 /** Batas `limit` MangaDex per request di `/manga`. */
 const MANGA_IDS_PER_REQUEST = 100;
 const MANGA_PAGE_SIZE = 20;
+/** Batas `limit` MangaDex per request di `/manga/{id}/feed`. */
+const CHAPTERS_PER_REQUEST = 500;
+/** Jumlah manga di rak "New chapters" (6 kolom x 2 baris). */
+const LATEST_MANGA_COUNT = 12;
+/** Satu manga sering upload beberapa chapter sekaligus, jadi ambil lebih banyak. */
+const LATEST_CHAPTERS_FETCHED = 60;
 /** MangaDex menolak request dengan `offset + limit` di atas ini. */
 const MANGADEX_MAX_RESULTS = 10000;
 
@@ -123,6 +131,20 @@ export const mangadexApi = createApi({
       transformErrorResponse: normalizeError,
     }),
 
+    getLatestChapters: builder.query<LatestChapter[], void>({
+      query: () =>
+        `/chapter${buildMangaDexQuery({
+          limit: LATEST_CHAPTERS_FETCHED,
+          'translatedLanguage[]': ['en'],
+          'order[readableAt]': 'desc',
+          // Bawaannya chapter terjadwal (belum bisa dibaca) ikut teratas.
+          includeFutureUpdates: 0,
+        })}`,
+      transformResponse: (response: RawCollectionResponse<RawChapter>) =>
+        mapLatestChapters(response.data, LATEST_MANGA_COUNT),
+      transformErrorResponse: normalizeError,
+    }),
+
     // Ambil beberapa manga sekaligus berdasar id (dipakai Library). Urutan
     // hasil MangaDex tidak mengikuti urutan `ids` — pemanggil yang mengurutkan.
     getMangaByIds: builder.query<MangaListItem[], string[]>({
@@ -154,15 +176,35 @@ export const mangadexApi = createApi({
       transformErrorResponse: normalizeError,
     }),
 
-    getMangaFeed: builder.query<Chapter[], { mangaId: string; translatedLanguage?: string }>({
-      query: ({ mangaId, translatedLanguage = 'en' }) =>
-        `/manga/${mangaId}/feed${buildMangaDexQuery({
-          'translatedLanguage[]': [translatedLanguage],
-          'order[chapter]': 'asc',
-        })}`,
-      transformResponse: (response: RawCollectionResponse<RawChapter>) =>
-        response.data.map(mapChapter),
-      transformErrorResponse: normalizeError,
+    // `/aggregate` (sumber daftar chapter) tidak membawa tanggal, jadi diambil
+    // dari `/feed`: id chapter -> `readableAt`, semua halaman.
+    getChapterDates: builder.query<Record<string, string>, string>({
+      async queryFn(mangaId, _api, _extraOptions, baseQuery) {
+        const dates: Record<string, string> = {};
+        let offset = 0;
+        let total = 0;
+        do {
+          const result = await baseQuery(
+            `/manga/${mangaId}/feed${buildMangaDexQuery({
+              'translatedLanguage[]': ['en'],
+              // Tanpa urutan tetap, isi antar halaman bisa bergeser.
+              'order[createdAt]': 'asc',
+              limit: CHAPTERS_PER_REQUEST,
+              offset,
+            })}`,
+          );
+          if (result.error) {
+            return { error: result.error };
+          }
+          const response = result.data as RawCollectionResponse<RawChapter>;
+          for (const chapter of response.data) {
+            dates[chapter.id] = chapter.attributes.readableAt;
+          }
+          total = Math.min(response.total, MANGADEX_MAX_RESULTS);
+          offset += CHAPTERS_PER_REQUEST;
+        } while (offset < total);
+        return { data: dates };
+      },
     }),
 
     // Satu chapter saja. Dipakai Reader untuk cek `externalUrl` — feed cuma
@@ -221,9 +263,10 @@ export const mangadexApi = createApi({
 
 export const {
   useSearchMangaInfiniteQuery,
+  useGetLatestChaptersQuery,
   useGetMangaByIdsQuery,
   useGetMangaDetailQuery,
-  useGetMangaFeedQuery,
+  useGetChapterDatesQuery,
   useGetChapterQuery,
   useGetMangaAggregateQuery,
   useGetAtHomeServerQuery,

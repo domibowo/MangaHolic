@@ -651,3 +651,54 @@ tanpa sentuhan (mis. VoiceOver), dropdown muncul di posisi tetap.
 pun, jadi bisa saja chapter terbarunya bukan bahasa Inggris. Status adalah
 status terbit karya asli, bukan status terjemahan. Search belum punya filter,
 dan pilihan tidak disimpan setelah app ditutup.
+
+---
+
+## 022 — Browse dibagi tiga bagian
+
+**Tanggal:** 2026-12-29
+**Status:** Diterapkan
+
+**Konteks:** Browse cuma satu grid, jadi chapter baru tidak kelihatan.
+
+**Keputusan:** satu halaman berisi New chapters (dua baris, geser ke samping),
+Most popular (10 judul paling banyak di-follow), lalu All manga (grid + filter).
+Tidak ada layar baru.
+
+- All manga mulai dari **Top rated**, bukan Popular, supaya tidak mengulang rak
+  di atasnya.
+- New chapters memakai feed `/chapter` berbahasa Inggris, bukan urutan
+  `latestUploadedChapter` (yang menghitung upload bahasa apa pun). Cover
+  diambil lewat satu request `/manga?ids[]` tambahan.
+- Setelah filter diterapkan, list berhenti di filter bar, bukan paling atas.
+- Tap kartu membuka detail manga, bukan langsung Reader.
+
+**Trade-off yang diterima:** Browse sekarang mengirim lima request saat dibuka
+(sebelumnya dua). Di layar 360×640 bagian All manga baru terlihat setelah
+scroll. Browse tetap terpasang di tab, jadi data baru hanya datang lewat
+pull-to-refresh atau saat app dibuka lagi.
+
+**Pull-to-refresh:** memuat ulang ketiga bagian; All manga hanya dari halaman
+pertama supaya satu tarikan tidak jadi belasan request. Refresh yang gagal
+membiarkan isi lama. Proxy menyimpan jawaban 5 menit (`max-age=300`), jadi
+hasil tarikan bisa tertinggal sampai sekitar 5 menit — sengaja tidak diakali
+supaya batas request MangaDex tetap terlindungi.
+
+---
+
+## 023 — Tanggal chapter di MangaDetail
+
+**Tanggal:** 2026-12-29
+**Status:** Diterapkan
+
+**Konteks:** daftar chapter diambil dari `/aggregate`, yang tidak membawa
+tanggal.
+
+**Keputusan:** daftar tetap dari `/aggregate`; tanggal menyusul dari
+`/manga/{id}/feed` (500 per request, semua halaman). Yang ditampilkan
+`readableAt`, sama dengan rak New chapters: umur ("3d ago") kalau belum
+seminggu, selebihnya tanggal ("Oct 28, 2026").
+
+**Trade-off yang diterima:** tanggalnya tanggal terbit di MangaDex, bukan
+tanggal rilis asli di Jepang/Korea. Manga dengan ribuan chapter butuh beberapa
+request tambahan; kalau salah satunya gagal, daftar tetap tampil tanpa tanggal.

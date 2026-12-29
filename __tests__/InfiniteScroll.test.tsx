@@ -49,7 +49,13 @@ function catalog(total: number, { failOffsets = new Set<number>() } = {}) {
   });
   const offsets = () =>
     requests
-      .filter((url) => url.pathname.endsWith('/manga'))
+      // Request milik rak Browse bukan bagian grid "All manga".
+      .filter(
+        (url) =>
+          url.pathname.endsWith('/manga') &&
+          !url.searchParams.has('ids[]') &&
+          !url.searchParams.has('order[followedCount]'),
+      )
       .map((url) => Number(url.searchParams.get('offset')));
   return { offsets, failOffsets };
 }
@@ -138,6 +144,24 @@ test('starts again from the first page and the top when the genre changes', asyn
   await waitFor(() => expect(listedTitles(renderer)).toHaveLength(20));
   expect(offsets()).toEqual([0, 20, 0]);
   expect(scrollToOffset).toHaveBeenCalledWith({ offset: 0, animated: false });
+});
+
+// Memuat ulang semua halaman yang sudah di-scroll = banyak request untuk satu tarikan.
+test('starts again from the first page only when pulled down', async () => {
+  const { offsets } = catalog(45);
+  const renderer = await renderScreen(BrowseScreen);
+  await waitFor(() => expect(listedTitles(renderer)).toHaveLength(20));
+  await reachEnd(renderer);
+  await waitFor(() => expect(listedTitles(renderer)).toHaveLength(40));
+  await idle();
+
+  await ReactTestRenderer.act(async () => {
+    renderer.root.findByType(FlatList).props.refreshControl.props.onRefresh();
+  });
+  await idle();
+
+  expect(offsets()).toEqual([0, 20, 0]);
+  expect(listedTitles(renderer)).toHaveLength(20);
 });
 
 test('paginates search results too', async () => {

@@ -517,6 +517,13 @@ Ch. 155 (halaman gambar).
 - [x] Browse: filter status dan urutan Popular / Top rated / Updated / Newest
       ([DECISIONS.md #021](./DECISIONS.md)). Diverifikasi di simulator iPhone 17
       Pro dan emulator Android 16 (tiga tombol sebaris di layar 360 dp).
+- [x] Browse tiga bagian: New chapters, Most popular, All manga
+      ([DECISIONS.md #022](./DECISIONS.md)). Diverifikasi di simulator iPhone 17
+      Pro dan emulator Android 16 (layar 360 dp).
+- [x] Browse: pull-to-refresh untuk ketiga bagian. Diverifikasi di simulator
+      iPhone 17 Pro dan emulator Android 16.
+- [x] MangaDetail: tanggal rilis tiap chapter ([DECISIONS.md #023](./DECISIONS.md)).
+      Diverifikasi di simulator iPhone 17 Pro.
 - [ ] Zoom halaman di Reader (di Android butuh dependency baru — usulkan dulu)
 - [ ] Lapor hasil muat gambar ke MangaDex@Home (diminta aturan API MangaDex)
 - [ ] Dark mode (NativeWind `dark:` variant)

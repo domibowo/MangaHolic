@@ -41,7 +41,7 @@ interface FilterDropdownProps {
   onApply: (ids: string[]) => void;
 }
 
-/** Tombol yang membuka daftar pilihan tepat di bawahnya. */
+/** Daftar pilihan di bawah tombolnya, atau di atas kalau tombol ada di paruh bawah layar. */
 export default function FilterDropdown({
   label,
   isActive,
@@ -57,6 +57,9 @@ export default function FilterDropdown({
   const [isOpen, setIsOpen] = useState(false);
   const [draft, setDraft] = useState<string[]>([]);
   const [panelTop, setPanelTop] = useState(FALLBACK_TOP);
+  const opensAbove = panelTop > windowHeight / 2;
+  /** Ruang di atas tombol, dipakai kalau panel membuka ke atas. */
+  const spaceAbove = panelTop - TRIGGER_HEIGHT - 8;
 
   const itemWidth = options.length > SINGLE_COLUMN_LIMIT ? 'w-1/2' : 'w-full';
 
@@ -124,36 +127,48 @@ export default function FilterDropdown({
             accessibilityLabel={closeLabel}
             className="absolute inset-0 bg-ink/30"
           />
+          {/* Membuka ke atas tidak perlu tahu tinggi panel: pembungkusnya
+              setinggi jarak ke tombol, panel menempel ke dasarnya. */}
           <View
-            testID={panelTestID}
-            className="absolute left-md right-md rounded-lg border border-hairline bg-surface"
-            style={{ top: panelTop, maxHeight: Math.max(240, windowHeight - panelTop - 48) }}>
-            <ScrollView className="shrink" contentContainerClassName="flex-row flex-wrap p-xs">
-              {options.map((option) => {
-                const checked = (multiple ? draft : selectedIds).includes(option.id);
-                const Icon = multiple ? (checked ? SquareCheck : Square) : checked ? CircleDot : Circle;
-                return (
-                  <Pressable
-                    key={option.id}
-                    onPress={() => select(option.id)}
-                    accessibilityRole={multiple ? 'checkbox' : 'radio'}
-                    accessibilityLabel={option.label}
-                    accessibilityState={{ checked }}
-                    className={`h-[44px] flex-row items-center gap-xs px-xs active:opacity-60 ${itemWidth}`}>
-                    <Icon size={20} color={checked ? '#211f1c' : '#847d72'} />
-                    <Text className="shrink font-sans text-body-md text-ink" numberOfLines={1}>
-                      {option.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-            {multiple ? (
-              <View className="flex-row items-center justify-between border-t border-hairline px-md py-xs">
-                <Button label="Clear" variant="ghost" onPress={() => setDraft([])} />
-                <Button label="Apply" onPress={apply} />
-              </View>
-            ) : null}
+            testID={`${panelTestID}-space`}
+            pointerEvents="box-none"
+            className={`absolute left-md right-md ${opensAbove ? 'top-0 justify-end' : ''}`}
+            style={opensAbove ? { height: spaceAbove } : { top: panelTop }}>
+            <View
+              testID={panelTestID}
+              className="rounded-lg border border-hairline bg-surface"
+              style={{
+                maxHeight: opensAbove
+                  ? spaceAbove - 48
+                  : Math.max(240, windowHeight - panelTop - 48),
+              }}>
+              <ScrollView className="shrink" contentContainerClassName="flex-row flex-wrap p-xs">
+                {options.map((option) => {
+                  const checked = (multiple ? draft : selectedIds).includes(option.id);
+                  const Icon = multiple ? (checked ? SquareCheck : Square) : checked ? CircleDot : Circle;
+                  return (
+                    <Pressable
+                      key={option.id}
+                      onPress={() => select(option.id)}
+                      accessibilityRole={multiple ? 'checkbox' : 'radio'}
+                      accessibilityLabel={option.label}
+                      accessibilityState={{ checked }}
+                      className={`h-[44px] flex-row items-center gap-xs px-xs active:opacity-60 ${itemWidth}`}>
+                      <Icon size={20} color={checked ? '#211f1c' : '#847d72'} />
+                      <Text className="shrink font-sans text-body-md text-ink" numberOfLines={1}>
+                        {option.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+              {multiple ? (
+                <View className="flex-row items-center justify-between border-t border-hairline px-md py-xs">
+                  <Button label="Clear" variant="ghost" onPress={() => setDraft([])} />
+                  <Button label="Apply" onPress={apply} />
+                </View>
+              ) : null}
+            </View>
           </View>
         </Modal>
       ) : null}

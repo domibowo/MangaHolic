@@ -5,14 +5,16 @@ workflow) and TypeScript on top of the [MangaDex API](https://api.mangadex.org/d
 
 | Browse | Search | Detail | Library |
 |---|---|---|---|
-| <img src="docs/screenshots/browse.png" width="200" alt="Browse screen with genre, status and sort dropdowns"> | <img src="docs/screenshots/search.png" width="200" alt="Search results for Frieren"> | <img src="docs/screenshots/detail.png" width="200" alt="Manga detail screen"> | <img src="docs/screenshots/library.png" width="200" alt="Library with bookmarked manga"> |
+| <img src="docs/screenshots/browse.png" width="200" alt="Browse screen with new chapters, most popular and all manga sections"> | <img src="docs/screenshots/search.png" width="200" alt="Search results for Frieren"> | <img src="docs/screenshots/detail.png" width="200" alt="Manga detail screen"> | <img src="docs/screenshots/library.png" width="200" alt="Library with bookmarked manga"> |
 
 ## Features
 
-- **Browse** manga with infinite scroll. Filter by genre and publication
-  status, and sort by popularity, rating, latest update or newest.
+- **Browse** in three sections: the latest English chapters, the ten most
+  followed manga, and every manga with infinite scroll. Filter the last one by
+  genre and publication status, and sort it by rating, popularity, latest
+  update or newest. Pull down to reload all three.
 - **Search** by title, with debounced input and infinite scroll.
-- **Manga detail** with cover, authors, tags, synopsis and chapter list,
+- **Manga detail** with cover, authors, tags, synopsis and chapter list with upload dates,
   sortable newest or oldest first.
 - **Reader** with page-by-page and continuous scroll modes, previous and next
   chapter buttons, and a retry for pages that fail to load. Chapters that are

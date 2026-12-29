@@ -4,6 +4,7 @@ import type {
   AggregateVolume,
   Author,
   Chapter,
+  LatestChapter,
   Manga,
   MangaListItem,
   MangaStatus,
@@ -63,6 +64,7 @@ export interface RawChapter {
     title: string | null;
     translatedLanguage: string;
     publishAt: string;
+    readableAt: string;
     externalUrl: string | null;
     pages: number;
   };
@@ -195,6 +197,22 @@ export function mapChapter(raw: RawChapter): Chapter {
       .filter((r) => r.type === 'scanlation_group' && typeof r.attributes?.name === 'string')
       .map((r) => r.attributes!.name as string),
   };
+}
+
+/** Feed terbaru-dulu -> chapter terbaru tiap manga, urutan dipertahankan. */
+export function mapLatestChapters(raw: RawChapter[], limit: number): LatestChapter[] {
+  const byManga = new Map<string, LatestChapter>();
+  for (const { attributes, relationships } of raw) {
+    const mangaId = relationships?.find((r) => r.type === 'manga')?.id;
+    if (mangaId && !byManga.has(mangaId)) {
+      byManga.set(mangaId, {
+        mangaId,
+        chapter: attributes.chapter,
+        readableAt: attributes.readableAt,
+      });
+    }
+  }
+  return [...byManga.values()].slice(0, limit);
 }
 
 /**
