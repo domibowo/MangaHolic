@@ -142,7 +142,6 @@ Screen tests run against the real Redux store, with only `fetch` faked.
 The manga MVP is feature complete and was checked on the iOS Simulator and an
 Android emulator.
 
-- Manga with no English chapters show an empty chapter list without a message.
 - There is no content rating filter.
 - The Reader has no pinch-to-zoom.
 - Image load results are not reported to MangaDex@Home, which the MangaDex API
@@ -151,7 +150,7 @@ Android emulator.
   does not answer within 250 ms, so a redirect can slip through on a slow
   device.
 - The library needs a connection to display, since only ids are stored.
-- App icon, splash screen, dark mode and release signing are not done.
+- Dark mode and release signing are not done.
 
 The roadmap is in [TODO.md](./TODO.md), the design tokens in
 [DESIGN.md](./DESIGN.md).

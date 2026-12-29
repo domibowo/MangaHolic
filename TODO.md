@@ -524,11 +524,17 @@ Ch. 155 (halaman gambar).
       iPhone 17 Pro dan emulator Android 16.
 - [x] MangaDetail: tanggal rilis tiap chapter ([DECISIONS.md #023](./DECISIONS.md)).
       Diverifikasi di simulator iPhone 17 Pro.
+- [x] MangaDetail: pesan untuk manga tanpa chapter Inggris, dan "Try again"
+      saat detail atau daftar chapter gagal dimuat. Diverifikasi di emulator
+      Android 16 (gagal muat detail dan manga tanpa chapter; gagal muat daftar
+      chapter saja hanya lewat test).
 - [ ] Zoom halaman di Reader (di Android butuh dependency baru — usulkan dulu)
 - [ ] Lapor hasil muat gambar ke MangaDex@Home (diminta aturan API MangaDex)
 - [ ] Dark mode (NativeWind `dark:` variant)
 - [ ] Offline cache untuk chapter yang sudah dibaca
-- [ ] App icon & splash screen sesuai DESIGN.md
+- [x] App icon & splash screen sesuai DESIGN.md ([DECISIONS.md #024](./DECISIONS.md)).
+      Dicek di simulator iPhone 17 Pro dan emulator Android 16; splash untuk
+      Android 11 ke bawah belum dicek.
 - [ ] Review aksesibilitas dasar (kontras warna, ukuran tap target)
 - [ ] Deteksi/pesan khusus untuk chapter berbayar yang masa gratisnya
       habis — `externalUrl` kosong tapi halaman dari `/at-home/server`
@@ -537,9 +543,9 @@ Ch. 155 (halaman gambar).
       MangaDex tidak expose flag eksplisit untuk kasus ini di metadata
       chapter — perlu riset field/pendekatan yang tepat sebelum
       dikerjakan.
-- [ ] Markdown rendering untuk deskripsi manga (ditemukan saat
-      verifikasi Milestone 7 — deskripsi sering berisi `**bold**`,
-      `[link](url)` mentah)
+- [x] Markdown rendering untuk deskripsi manga: tebal, miring, link, daftar,
+      garis pemisah ([DECISIONS.md #025](./DECISIONS.md)). Dicek di simulator
+      iPhone 17 Pro; di iOS teks miring tampil tegak (font tanpa varian miring).
 
 ---
 

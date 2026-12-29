@@ -34,6 +34,18 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 }
 
 class ReactNativeDelegate: RCTDefaultReactNativeFactoryDelegate {
+  // Tanpa ini layar putih polos muncul di antara launch screen dan layar pertama.
+  // Ditaruh di belakang, bukan sebagai `loadingView`: React Native membuang
+  // `loadingView` begitu surface jalan, sebelum ada yang digambar.
+  override func customize(_ rootView: RCTRootView) {
+    super.customize(rootView)
+    guard let splash = UIStoryboard(name: "LaunchScreen", bundle: nil)
+      .instantiateInitialViewController()?.view else { return }
+    splash.frame = rootView.bounds
+    splash.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    rootView.addSubview(splash)
+  }
+
   override func sourceURL(for bridge: RCTBridge) -> URL? {
     self.bundleURL()
   }

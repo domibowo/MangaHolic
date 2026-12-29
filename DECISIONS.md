@@ -702,3 +702,41 @@ seminggu, selebihnya tanggal ("Oct 28, 2026").
 **Trade-off yang diterima:** tanggalnya tanggal terbit di MangaDex, bukan
 tanggal rilis asli di Jepang/Korea. Manga dengan ribuan chapter butuh beberapa
 request tambahan; kalau salah satunya gagal, daftar tetap tampil tanpa tanggal.
+
+---
+
+## 024 — Ikon app dan splash screen
+
+**Tanggal:** 2026-12-29
+**Status:** Diterapkan
+
+**Konteks:** app masih memakai ikon dan launch screen bawaan template.
+
+**Keputusan:** ikon tiga panel komik (dipilih dari tiga opsi; dua lainnya
+monogram "M" dan balon kata). Splash dibuat native tanpa library: launch
+screen di iOS, tema di Android. Di iOS tampilan yang sama ditaruh di belakang
+root view React Native (`AppDelegate.swift`), dan di Android lewat
+`windowBackground`, supaya tidak ada layar putih selagi JavaScript dimuat.
+
+**Trade-off yang diterima:** splash tidak bisa ditahan sampai data tampil;
+hilang begitu layar pertama digambar. Tulisan di launch screen iOS berupa
+gambar (font custom tidak tersedia di sana). Android tidak menampilkan
+tulisan. `customize(_:)` memakai `RCTRootView`, yang sudah ditandai
+deprecated oleh React Native.
+
+---
+
+## 025 — Format deskripsi manga tanpa library markdown
+
+**Tanggal:** 2026-12-29
+**Status:** Diterapkan
+
+**Konteks:** deskripsi dari MangaDex berisi markdown. Dari 296 deskripsi yang
+dicek: garis pemisah 96, link 91, tebal 73, daftar 52, miring 19.
+
+**Keputusan:** parser kecil sendiri (`utils/markdown.ts`) untuk bentuk-bentuk
+itu saja. Link hanya `http`/`https` dan dibuka di browser perangkat, karena
+deskripsi bisa diubah siapa saja.
+
+**Trade-off yang diterima:** sintaks lain tampil apa adanya. Miring tidak
+terlihat di iOS karena Inter yang dibundel tidak punya varian miring.
