@@ -532,7 +532,9 @@ Ch. 155 (halaman gambar).
 - [ ] Lapor hasil muat gambar ke MangaDex@Home (diminta aturan API MangaDex)
 - [ ] Dark mode (NativeWind `dark:` variant)
 - [ ] Offline cache untuk chapter yang sudah dibaca
-- [ ] App icon & splash screen sesuai DESIGN.md
+- [x] App icon & splash screen sesuai DESIGN.md ([DECISIONS.md #024](./DECISIONS.md)).
+      Dicek di simulator iPhone 17 Pro dan emulator Android 16; splash untuk
+      Android 11 ke bawah belum dicek.
 - [ ] Review aksesibilitas dasar (kontras warna, ukuran tap target)
 - [ ] Deteksi/pesan khusus untuk chapter berbayar yang masa gratisnya
       habis — `externalUrl` kosong tapi halaman dari `/at-home/server`

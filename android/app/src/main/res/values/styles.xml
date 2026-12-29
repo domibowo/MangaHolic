@@ -4,6 +4,10 @@
     <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
         <!-- Customize your theme here. -->
         <item name="android:editTextBackground">@drawable/rn_edit_text_material</item>
+        <!-- Splash; tetap terlihat sampai React Native menggambar layar pertama. -->
+        <item name="android:windowBackground">@drawable/splash</item>
+        <!-- Latarnya terang, jadi ikon status bar harus gelap selama memuat. -->
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 
 </resources>

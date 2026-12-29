@@ -399,6 +399,10 @@ radius berbeda antara image dan card container).
 
 ## 6. Iconografi
 
+**Ikon app & splash:** tiga panel komik (`ink` dan `canvas`) bergutter miring
+di atas `brand-yellow`. Splash berlatar `canvas`; iOS menambahkan tulisan
+"Mangaholic" (Fraunces) di bawah ikon, Android hanya ikon.
+
 Icon set: **lucide-react-native**. Style guide:
 - Ukuran default 20px (inline dengan `{typography.body-md}`) atau 24px
   (tombol icon berdiri sendiri/tab bar)
