@@ -571,3 +571,30 @@ MangaDetail. Screen dan component tidak perlu tahu bedanya.
 
 **Trade-off yang diterima:** di layar 3x, card sedikit lebih lebar dari 512px
 sehingga gambar diperbesar tipis.
+
+---
+
+## 019 — Posisi baca per manga dan pindah chapter di Reader
+
+**Tanggal:** 2026-12-29
+**Status:** Diterapkan
+
+**Konteks:** pindah chapter harus kembali dulu ke MangaDetail, posisi baca
+hilang saat keluar, dan halaman yang gagal dimuat cuma jadi layar hitam.
+
+**Keputusan:**
+- `librarySlice` menyimpan satu posisi `{ chapterId, page }` per manga di
+  `lastRead`. Field-nya opsional karena data lama yang sudah tersimpan tidak
+  punya field ini (redux-persist mengganti seluruh object `library`), jadi
+  tidak perlu migrasi.
+- Urutan chapter diambil dari aggregate yang sama dengan MangaDetail, lewat
+  `src/utils/chapters.ts`. Chapter yang tidak tersedia dilewati.
+- Pindah chapter memakai `navigation.replace`, sehingga tombol back tetap
+  kembali ke MangaDetail. Mode baca dikirim lewat route params.
+- "Try again" di satu halaman memuat ulang semua halaman yang gagal dan
+  meminta server gambar baru ke `/at-home/server`.
+
+**Trade-off yang diterima:** membaca chapter lama menimpa posisi chapter yang
+lebih baru. Untuk chapter eksternal hanya chapter-nya yang diingat. Proxy
+men-cache `/at-home/server` 5 menit, jadi percobaan ulang dalam jeda itu bisa
+mendapat server yang sama.

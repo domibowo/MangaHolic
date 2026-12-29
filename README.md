@@ -13,9 +13,11 @@ workflow) and TypeScript on top of the [MangaDex API](https://api.mangadex.org/d
 - **Search** by title, with debounced input and infinite scroll.
 - **Manga detail** with cover, authors, tags, synopsis and chapter list,
   sortable newest or oldest first.
-- **Reader** with page-by-page and continuous scroll modes. Chapters that are
+- **Reader** with page-by-page and continuous scroll modes, previous and next
+  chapter buttons, and a retry for pages that fail to load. Chapters that are
   only published on an official external site open in an in-app WebView.
   The Reader credits the scanlation group and MangaDex.
+- **Continue reading** from the last chapter and page of each manga.
 - **Library** of bookmarked manga, stored on the device.
 
 ## Tech stack
@@ -40,7 +42,8 @@ Screens ──► RTK Query (src/api) ──► Cloudflare Worker ──► api.
 
 - `src/api` is the only layer that touches the network. It maps raw MangaDex
   responses to the app's own types, so screens never see the API's shape.
-- Server data stays in the RTK Query cache. Only bookmarks are persisted.
+- Server data stays in the RTK Query cache. Only bookmarks and reading
+  positions are persisted.
 - Components receive props only; screens own data and navigation.
 
 ```
@@ -50,8 +53,9 @@ src/
 ├── hooks/        Hooks shared between screens
 ├── navigation/   Tab and stack navigators
 ├── screens/      Browse, Search, Library, MangaDetail, Reader
-├── store/        Redux store, bookmarks, MMKV adapter
-└── types/        Domain types
+├── store/        Redux store, bookmarks and reading positions, MMKV adapter
+├── types/        Domain types
+└── utils/        Pure helpers, such as chapter ordering
 ```
 
 ## Why there is a proxy
@@ -137,6 +141,9 @@ Android emulator.
 
 - Manga with no English chapters show an empty chapter list without a message.
 - There is no content rating filter.
+- The Reader has no pinch-to-zoom.
+- Image load results are not reported to MangaDex@Home, which the MangaDex API
+  rules ask for.
 - On Android, `react-native-webview` allows a navigation if the domain check
   does not answer within 250 ms, so a redirect can slip through on a slow
   device.

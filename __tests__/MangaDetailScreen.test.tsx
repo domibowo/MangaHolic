@@ -57,10 +57,14 @@ function detailReply(url: URL) {
   };
 }
 
-async function renderDetail(insetTop: number) {
+async function renderDetail(
+  insetTop: number,
+  lastRead?: Record<string, { chapterId: string; page: number }>,
+  navigation = { navigate: jest.fn(), goBack: jest.fn() },
+) {
   fakeProxy(detailReply);
   const props: any = {
-    navigation: { navigate: jest.fn(), goBack: jest.fn() },
+    navigation,
     route: { params: { mangaId: 'm1' } },
   };
   const renderer = await renderWithStore(
@@ -71,7 +75,7 @@ async function renderDetail(insetTop: number) {
       }}>
       <MangaDetailScreen {...props} />
     </SafeAreaProvider>,
-    createTestStore(),
+    createTestStore([], lastRead),
   );
   await waitFor(() => expect(screenText(renderer)).toContain('Vol. 1 Ch. 1'));
   return renderer;
@@ -166,4 +170,19 @@ test('switches between newest first and oldest first', async () => {
 
   await pressButton(renderer, 'Oldest first');
   expect(chapterLabels(renderer)).toEqual(NEWEST_FIRST);
+});
+
+test('offers to continue from the last chapter read', async () => {
+  const navigation = { navigate: jest.fn(), goBack: jest.fn() };
+  const renderer = await renderDetail(62, { m1: { chapterId: 'c4', page: 3 } }, navigation);
+
+  await pressButton(renderer, 'Continue Vol. 2 Ch. 4');
+
+  expect(navigation.navigate).toHaveBeenCalledWith('Reader', { mangaId: 'm1', chapterId: 'c4' });
+});
+
+test('has no continue button before anything is read', async () => {
+  const renderer = await renderDetail(62);
+
+  expect(screenText(renderer)).not.toContain('Continue');
 });

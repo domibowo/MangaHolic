@@ -39,10 +39,14 @@ export function fakeProxy(handler: (url: URL) => FakeReply) {
   return requests;
 }
 
-export function createTestStore(bookmarkedMangaIds: string[] = []) {
+export function createTestStore(
+  bookmarkedMangaIds: string[] = [],
+  lastRead?: Record<string, { chapterId: string; page: number }>,
+) {
   return configureStore({
     reducer: { library: libraryReducer, [mangadexApi.reducerPath]: mangadexApi.reducer },
-    preloadedState: { library: { bookmarkedMangaIds } },
+    // Tanpa `lastRead` = bentuk data yang sudah tersimpan di HP versi lama.
+    preloadedState: { library: { bookmarkedMangaIds, ...(lastRead && { lastRead }) } },
     middleware: (getDefault) => getDefault().concat(mangadexApi.middleware),
   });
 }

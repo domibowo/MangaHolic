@@ -31,6 +31,7 @@ export default function Button({
 }: ButtonProps) {
   return (
     <Pressable
+      accessibilityRole="button"
       disabled={disabled}
       className={[
         'items-center justify-center',

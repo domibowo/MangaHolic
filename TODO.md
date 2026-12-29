@@ -500,6 +500,18 @@ Ch. 155 (halaman gambar).
 - [x] Search: selama keyboard terbuka, tap pertama dulu cuma menutup keyboard;
       sekarang langsung mengenai card atau "Try again". Card diverifikasi di
       emulator Android 16.
+- [x] Reader: tombol chapter sebelum/sesudah, juga di chapter eksternal; mode
+      baca ikut terbawa ([DECISIONS.md #019](./DECISIONS.md)). Diverifikasi di
+      simulator iPhone 17 Pro (termasuk di bawah WebView) dan emulator
+      Android 16.
+- [x] Posisi baca terakhir disimpan per manga; MangaDetail menampilkan tombol
+      "Continue …". Diverifikasi di simulator iOS dan emulator Android 16
+      (tombol masih ada setelah app ditutup paksa).
+- [x] Pesan dan "Try again" saat halaman atau chapter gagal dimuat.
+      Diverifikasi di emulator Android 16 dengan jaringan diputus. Satu tap
+      memuat ulang semua halaman yang gagal (diuji lewat Jest).
+- [ ] Zoom halaman di Reader (di Android butuh dependency baru — usulkan dulu)
+- [ ] Lapor hasil muat gambar ke MangaDex@Home (diminta aturan API MangaDex)
 - [ ] Dark mode (NativeWind `dark:` variant)
 - [ ] Offline cache untuk chapter yang sudah dibaca
 - [ ] App icon & splash screen sesuai DESIGN.md

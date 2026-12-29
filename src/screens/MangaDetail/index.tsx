@@ -6,46 +6,16 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import { useGetMangaAggregateQuery, useGetMangaDetailQuery } from '../../api/mangadexApi';
 import Badge from '../../components/Badge';
+import Button from '../../components/Button';
 import Chip, { type ChipTone } from '../../components/Chip';
 import type { DetailStackScreenProps } from '../../navigation/types';
 import { addBookmark, removeBookmark } from '../../store/librarySlice';
 import type { RootState } from '../../store';
-import type { AggregateVolume } from '../../types/manga';
+import { findChapter, flattenChapters, type ChapterRow } from '../../utils/chapters';
 
 const HERO_HEIGHT = 320;
 const COMPACT_BAR_HEIGHT = 56;
 const CHIP_TONES: ChipTone[] = ['teal', 'coral', 'rose', 'sky'];
-
-interface ChapterRow {
-  id: string;
-  label: string;
-  isUnavailable: boolean;
-  number: number;
-}
-
-/**
- * Terbaru dulu, menurut nomor chapter saja. Urutan per volume tidak bisa
- * dipakai: chapter terbaru biasanya belum punya volume (`none`).
- */
-function flattenChapters(volumes: AggregateVolume[]): ChapterRow[] {
-  const rows: ChapterRow[] = [];
-  for (const volume of volumes) {
-    for (const chapter of volume.chapters) {
-      const number = parseFloat(chapter.chapter);
-      rows.push({
-        id: chapter.id,
-        label:
-          volume.volume === 'none'
-            ? `Chapter ${chapter.chapter}`
-            : `Vol. ${volume.volume} Ch. ${chapter.chapter}`,
-        isUnavailable: chapter.isUnavailable,
-        // Tanpa nomor (oneshot) dianggap paling awal.
-        number: Number.isNaN(number) ? -1 : number,
-      });
-    }
-  }
-  return rows.sort((a, b) => b.number - a.number);
-}
 
 export default function MangaDetailScreen({
   navigation,
@@ -62,6 +32,8 @@ export default function MangaDetailScreen({
   const { data: volumes } = useGetMangaAggregateQuery({ mangaId });
   const [isOldestFirst, setIsOldestFirst] = useState(false);
   const newestFirst = useMemo(() => flattenChapters(volumes ?? []), [volumes]);
+  const lastRead = useSelector((state: RootState) => state.library.lastRead?.[mangaId]);
+  const lastReadLabel = lastRead && findChapter(newestFirst, lastRead.chapterId)?.label;
   const chapters = useMemo(
     () => (isOldestFirst ? [...newestFirst].reverse() : newestFirst),
     [isOldestFirst, newestFirst],
@@ -136,6 +108,16 @@ export default function MangaDetailScreen({
                     <Text className="mt-md font-sans text-body-md text-ink-secondary">
                       {manga.description}
                     </Text>
+                  ) : null}
+
+                  {lastRead ? (
+                    <Button
+                      label={lastReadLabel ? `Continue ${lastReadLabel}` : 'Continue reading'}
+                      onPress={() =>
+                        navigation.navigate('Reader', { mangaId, chapterId: lastRead.chapterId })
+                      }
+                      className="mt-lg"
+                    />
                   ) : null}
 
                   <View className="mt-lg flex-row items-center justify-between">
