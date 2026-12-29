@@ -514,6 +514,9 @@ Ch. 155 (halaman gambar).
       ([DECISIONS.md #020](./DECISIONS.md)). Diverifikasi di simulator iPhone 17
       Pro dan emulator Android 16, termasuk saat tombol menempel di atas dan di
       layar kecil (720×1280, daftar bisa digulung).
+- [x] Browse: filter status dan urutan Popular / Top rated / Updated / Newest
+      ([DECISIONS.md #021](./DECISIONS.md)). Diverifikasi di simulator iPhone 17
+      Pro dan emulator Android 16 (tiga tombol sebaris di layar 360 dp).
 - [ ] Zoom halaman di Reader (di Android butuh dependency baru — usulkan dulu)
 - [ ] Lapor hasil muat gambar ke MangaDex@Home (diminta aturan API MangaDex)
 - [ ] Dark mode (NativeWind `dark:` variant)

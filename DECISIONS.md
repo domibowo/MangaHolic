@@ -623,3 +623,31 @@ digeser ke samping.
 **Trade-off yang diterima:** makin banyak genre dicentang, hasil makin sedikit
 dan bisa kosong. Pilihan tidak disimpan setelah app ditutup. Kalau diaktifkan
 tanpa sentuhan (mis. VoiceOver), dropdown muncul di posisi tetap.
+
+---
+
+## 021 — Filter status dan urutan di Browse
+
+**Tanggal:** 2026-12-29
+**Status:** Diterapkan
+
+**Konteks:** Browse cuma bisa urut "paling banyak di-follow" dan difilter genre.
+
+**Keputusan:**
+- Status (Ongoing, Completed, Hiatus, Cancelled) boleh pilih beberapa; manga
+  cukup cocok salah satu.
+- Urutan satu pilihan dan langsung diterapkan: Popular (default,
+  `followedCount`), Top rated (`rating`), Updated (`latestUploadedChapter`),
+  Newest (`createdAt`).
+- Updated dan Newest hanya menampilkan manga yang punya chapter Inggris
+  (`availableTranslatedLanguage[]=en`). Saat dicek 2026-12-29, 15 dari 20 judul
+  teratas menurut `createdAt` tidak punya chapter Inggris sama sekali.
+- Satu komponen `FilterDropdown` untuk ketiganya.
+- Label "Updated", bukan "Latest chapter", supaya tiga tombol muat sebaris di
+  layar 360 dp.
+- Erotica tetap tampil (pilihan user).
+
+**Trade-off yang diterima:** urutan Updated memakai waktu upload bahasa apa
+pun, jadi bisa saja chapter terbarunya bukan bahasa Inggris. Status adalah
+status terbit karya asli, bukan status terjemahan. Search belum punya filter,
+dan pilihan tidak disimpan setelah app ditutup.

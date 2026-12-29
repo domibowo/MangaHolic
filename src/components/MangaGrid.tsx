@@ -40,7 +40,7 @@ interface MangaGridProps {
   ListHeaderComponent?: ReactElement;
   /**
    * Konten sticky yang nempel di bawah `ListHeaderComponent` begitu grid
-   * discroll (mis. dropdown genre di Browse, search-input di Search) —
+   * discroll (mis. dropdown filter di Browse, search-input di Search) —
    * lihat DESIGN.md § Navigasi.
    */
   stickyContent?: ReactElement;

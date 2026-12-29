@@ -1,7 +1,16 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import type { FetchBaseQueryError } from '@reduxjs/toolkit/query/react';
 
-import type { Author, Chapter, ChapterPages, Manga, MangaListItem, Tag, AggregateVolume } from '../types/manga';
+import type {
+  Author,
+  Chapter,
+  ChapterPages,
+  Manga,
+  MangaListItem,
+  MangaStatus,
+  Tag,
+  AggregateVolume,
+} from '../types/manga';
 import { MANGADEX_PROXY_BASE_URL } from './config';
 import { buildMangaDexQuery } from './queryString';
 import {
@@ -27,9 +36,15 @@ interface RawCollectionResponse<T> {
   total: number;
 }
 
+export type MangaSort = 'followedCount' | 'rating' | 'latestUploadedChapter' | 'createdAt';
+
 export interface MangaSearchArgs {
   title?: string;
   includedTags?: string[];
+  /** Manga cukup cocok salah satu. */
+  status?: MangaStatus[];
+  /** Diabaikan saat `title` diisi. Default: paling banyak di-follow. */
+  sort?: MangaSort;
 }
 
 interface MangaPage {
@@ -82,18 +97,25 @@ export const mangadexApi = createApi({
           return next < Math.min(lastPage.total, MANGADEX_MAX_RESULTS) ? next : undefined;
         },
       },
-      query: ({ queryArg: { title, includedTags }, pageParam }) =>
-        `/manga${buildMangaDexQuery({
+      query: ({
+        queryArg: { title, includedTags, status, sort = 'followedCount' },
+        pageParam,
+      }) => {
+        // Urutan menurut tanggal mengangkat judul baru yang kebanyakan belum
+        // punya chapter Inggris, padahal app cuma menampilkan chapter Inggris.
+        const needsEnglish = sort === 'latestUploadedChapter' || sort === 'createdAt';
+        return `/manga${buildMangaDexQuery({
           title,
           limit: MANGA_PAGE_SIZE,
           offset: pageParam,
           'includes[]': ['cover_art'],
           'includedTags[]': includedTags,
-          // Tanpa query judul (mode "populer" di Browse), urutkan dari yang
-          // paling banyak di-follow — MangaDex mengabaikan ini kalau `title`
-          // diisi (hasil pencarian judul urut relevansi bawaan).
-          'order[followedCount]': title ? undefined : 'desc',
-        })}`,
+          'status[]': status,
+          'availableTranslatedLanguage[]': needsEnglish ? ['en'] : undefined,
+          // Tidak dikirim saat mencari judul: hasilnya urut relevansi bawaan.
+          [`order[${sort}]`]: title ? undefined : 'desc',
+        })}`;
+      },
       transformResponse: (response: RawCollectionResponse<RawManga>) => ({
         items: response.data.map(mapMangaListItem),
         total: response.total,

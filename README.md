@@ -5,12 +5,12 @@ workflow) and TypeScript on top of the [MangaDex API](https://api.mangadex.org/d
 
 | Browse | Search | Detail | Library |
 |---|---|---|---|
-| <img src="docs/screenshots/browse.png" width="200" alt="Browse screen with a genre dropdown"> | <img src="docs/screenshots/search.png" width="200" alt="Search results for Frieren"> | <img src="docs/screenshots/detail.png" width="200" alt="Manga detail screen"> | <img src="docs/screenshots/library.png" width="200" alt="Library with bookmarked manga"> |
+| <img src="docs/screenshots/browse.png" width="200" alt="Browse screen with genre, status and sort dropdowns"> | <img src="docs/screenshots/search.png" width="200" alt="Search results for Frieren"> | <img src="docs/screenshots/detail.png" width="200" alt="Manga detail screen"> | <img src="docs/screenshots/library.png" width="200" alt="Library with bookmarked manga"> |
 
 ## Features
 
-- **Browse** the most followed manga with infinite scroll, filtered by one or
-  more genres.
+- **Browse** manga with infinite scroll. Filter by genre and publication
+  status, and sort by popularity, rating, latest update or newest.
 - **Search** by title, with debounced input and infinite scroll.
 - **Manga detail** with cover, authors, tags, synopsis and chapter list,
   sortable newest or oldest first.
