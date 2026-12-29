@@ -598,3 +598,28 @@ hilang saat keluar, dan halaman yang gagal dimuat cuma jadi layar hitam.
 lebih baru. Untuk chapter eksternal hanya chapter-nya yang diingat. Proxy
 men-cache `/at-home/server` 5 menit, jadi percobaan ulang dalam jeda itu bisa
 mendapat server yang sama.
+
+---
+
+## 020 — Filter genre: dropdown checkbox, hasil harus cocok semua
+
+**Tanggal:** 2026-12-29
+**Status:** Diterapkan
+
+**Konteks:** deretan chip hanya bisa memilih satu genre, dan 25 genre harus
+digeser ke samping.
+
+**Keputusan:**
+- Satu tombol "Genre" membuka daftar checkbox. Hasil baru dimuat setelah
+  "Apply"; tap di luar atau tombol back membatalkan.
+- Beberapa genre berarti manga harus punya **semuanya** (bawaan
+  `includedTags[]` MangaDex). Pilihan user; alternatifnya "salah satu"
+  (`includedTagsMode=OR`).
+- Dibuat dengan `Modal` bawaan, tanpa dependency baru.
+- Posisi dropdown dihitung dari koordinat sentuhan. `measureInWindow` tidak
+  menghitung geseran header sticky, sehingga di iOS panel tergambar di luar
+  layar setelah grid digulung.
+
+**Trade-off yang diterima:** makin banyak genre dicentang, hasil makin sedikit
+dan bisa kosong. Pilihan tidak disimpan setelah app ditutup. Kalau diaktifkan
+tanpa sentuhan (mis. VoiceOver), dropdown muncul di posisi tetap.

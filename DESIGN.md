@@ -432,7 +432,9 @@ Icon set: **lucide-react-native**. Style guide:
 
 ### Chip & Badge
 - **`chip-genre`** — pastel rounded pill, warna bergilir dari palet
-  aksen (teal/coral/rose/sky). Dipakai di detail screen & filter.
+  aksen (teal/coral/rose/sky). Dipakai di detail screen.
+- **`genre-dropdown`** — tombol pill di Browse; kuning kalau ada genre
+  terpilih. Membuka daftar checkbox dua kolom (bg `surface`) di bawahnya.
 - **`badge-status-ongoing` / `-hiatus` / `-error`** — badge status manga,
   warna semantic tetap (jangan pakai warna bebas seperti chip genre).
 - **`badge-new`** — dot/pill kuning kecil menandai chapter baru sejak
@@ -462,9 +464,8 @@ maksimal dan tidak ada dua lapis chrome (top bar + tab bar) yang bersaing.
 **Header kontekstual per screen:**
 - **Browse** — tanpa top bar terpisah; judul "Mangaholic" (Fraunces,
   `{typography.heading-1}`) inline di atas konten, scroll bersama grid.
-  Di bawahnya: sticky filter chip row (`chip-genre` style, horizontal
-  scroll) yang nempel begitu grid discroll — pengganti fungsi header,
-  bukan header terpisah.
+  Di bawahnya: sticky bar berisi `genre-dropdown`, yang nempel begitu
+  grid discroll — pengganti fungsi header, bukan header terpisah.
 - **Search** — `search-input` itu sendiri yang jadi "header": nempel di
   atas, fokus otomatis saat tab dibuka. Tidak ada judul screen terpisah.
 - **MangaDetail** — collapsible header: hero cover manga full-width di

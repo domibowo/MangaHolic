@@ -7,7 +7,6 @@ import ReactTestRenderer from 'react-test-renderer';
 import BrowseScreen from '../src/screens/Browse';
 import SearchScreen from '../src/screens/Search';
 import Button from '../src/components/Button';
-import Chip from '../src/components/Chip';
 import {
   createTestStore,
   fakeProxy,
@@ -120,15 +119,21 @@ test('starts again from the first page and the top when the genre changes', asyn
   await waitFor(() => expect(listedTitles(renderer)).toHaveLength(20));
   await reachEnd(renderer);
   await waitFor(() => expect(listedTitles(renderer)).toHaveLength(40));
-  await waitFor(() => expect(screenText(renderer)).toContain('Action'));
+  await idle();
   scrollToOffset.mockClear();
 
-  await ReactTestRenderer.act(async () => {
-    renderer.root
-      .findAllByType(Chip)
-      .find((chip) => chip.props.label === 'Action')!
-      .props.onPress!();
-  });
+  // Buka dropdown, centang, terapkan.
+  for (const label of ['Filter by genre', 'Action', 'Apply']) {
+    await ReactTestRenderer.act(async () => {
+      renderer.root
+        .findAll(
+          (node) =>
+            typeof node.props.onPress === 'function' &&
+            (node.props.accessibilityLabel === label || node.props.label === label),
+        )[0]
+        .props.onPress();
+    });
+  }
 
   await waitFor(() => expect(listedTitles(renderer)).toHaveLength(20));
   expect(offsets()).toEqual([0, 20, 0]);

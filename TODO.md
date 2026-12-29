@@ -510,6 +510,10 @@ Ch. 155 (halaman gambar).
 - [x] Pesan dan "Try again" saat halaman atau chapter gagal dimuat.
       Diverifikasi di emulator Android 16 dengan jaringan diputus. Satu tap
       memuat ulang semua halaman yang gagal (diuji lewat Jest).
+- [x] Browse: chip genre diganti dropdown checkbox, bisa pilih beberapa
+      ([DECISIONS.md #020](./DECISIONS.md)). Diverifikasi di simulator iPhone 17
+      Pro dan emulator Android 16, termasuk saat tombol menempel di atas dan di
+      layar kecil (720×1280, daftar bisa digulung).
 - [ ] Zoom halaman di Reader (di Android butuh dependency baru — usulkan dulu)
 - [ ] Lapor hasil muat gambar ke MangaDex@Home (diminta aturan API MangaDex)
 - [ ] Dark mode (NativeWind `dark:` variant)
