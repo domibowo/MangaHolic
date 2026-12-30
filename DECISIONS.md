@@ -740,3 +740,21 @@ deskripsi bisa diubah siapa saja.
 
 **Trade-off yang diterima:** sintaks lain tampil apa adanya. Miring tidak
 terlihat di iOS karena Inter yang dibundel tidak punya varian miring.
+
+---
+
+## 026 — Signing release Android lewat keystore.properties
+
+**Tanggal:** 2026-12-30
+**Status:** Diterapkan
+
+**Konteks:** build release masih ditandatangani dengan kunci debug.
+
+**Keputusan:** `android/app/build.gradle` membaca `android/keystore.properties`
+(`storeFile`, relatif ke `android/app`, lalu `storePassword`, `keyAlias`,
+`keyPassword`). File itu dan keystore-nya diabaikan Git dan disimpan sendiri di
+luar repo.
+
+**Trade-off yang diterima:** tanpa `keystore.properties` build tetap jalan
+dengan kunci debug, tanpa peringatan, supaya repo yang baru di-clone tidak
+gagal build. Cek dengan `./gradlew :app:signingReport` sebelum membagikan APK.
