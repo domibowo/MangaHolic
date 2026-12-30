@@ -3,9 +3,9 @@
 A manga reader for Android and iOS, built with React Native CLI (bare
 workflow) and TypeScript on top of the [MangaDex API](https://api.mangadex.org/docs).
 
-| Browse | Search | Detail | Library |
-|---|---|---|---|
-| <img src="docs/screenshots/browse.png" width="200" alt="Browse screen with new chapters, most popular and all manga sections"> | <img src="docs/screenshots/search.png" width="200" alt="Search results for Frieren"> | <img src="docs/screenshots/detail.png" width="200" alt="Manga detail screen"> | <img src="docs/screenshots/library.png" width="200" alt="Library with bookmarked manga"> |
+| Browse | Search | Detail | Chapters | Library |
+|---|---|---|---|---|
+| <img src="docs/screenshots/browse.png" width="200" alt="Browse screen with new chapters, most popular and all manga sections"> | <img src="docs/screenshots/search.png" width="200" alt="Search results for Frieren"> | <img src="docs/screenshots/detail.png" width="200" alt="Manga detail screen"> | <img src="docs/screenshots/chapters.png" width="200" alt="Formatted description with links, a continue button and the chapter list with upload dates"> | <img src="docs/screenshots/library.png" width="200" alt="Library with bookmarked manga"> |
 
 ## Features
 
