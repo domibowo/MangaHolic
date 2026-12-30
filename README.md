@@ -150,7 +150,7 @@ Android emulator.
   does not answer within 250 ms, so a redirect can slip through on a slow
   device.
 - The library needs a connection to display, since only ids are stored.
-- Dark mode and release signing are not done.
+- Dark mode is not done.
 
 The roadmap is in [TODO.md](./TODO.md), the design tokens in
 [DESIGN.md](./DESIGN.md).
