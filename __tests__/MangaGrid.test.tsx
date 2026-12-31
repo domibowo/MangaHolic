@@ -2,6 +2,7 @@
  * @format
  */
 import { FlatList } from 'react-native';
+import ReactTestRenderer from 'react-test-renderer';
 
 import BrowseScreen from '../src/screens/Browse';
 import SearchScreen from '../src/screens/Search';
@@ -53,4 +54,45 @@ test('lets a tap on a result through while the keyboard is open', async () => {
   const renderer = await renderScreen(SearchScreen);
 
   expect(renderer.root.findByType(FlatList).props.keyboardShouldPersistTaps).toBe('handled');
+});
+
+async function renderScrollableGrid() {
+  const renderer = await renderScreen(BrowseScreen);
+  const list = () => renderer.root.findByType(FlatList);
+  const button = () =>
+    renderer.root.findAll((node) => node.props.accessibilityLabel === 'Scroll to top')[0];
+  const scrollTo = (y: number) =>
+    ReactTestRenderer.act(() => {
+      list().props.onScroll({ nativeEvent: { contentOffset: { x: 0, y } } });
+    });
+  await ReactTestRenderer.act(async () => {
+    list().props.onLayout({ nativeEvent: { layout: { height: 700 } } });
+  });
+  return { button, scrollTo };
+}
+
+test('offers scroll to top only after scrolling past one screen', async () => {
+  const { button, scrollTo } = await renderScrollableGrid();
+  expect(button()).toBeUndefined();
+
+  scrollTo(400);
+  expect(button()).toBeUndefined();
+
+  scrollTo(1200);
+  expect(button()).toBeDefined();
+
+  scrollTo(0);
+  expect(button()).toBeUndefined();
+});
+
+test('scroll to top goes back to the very first item', async () => {
+  const scrollToOffset = jest.spyOn(FlatList.prototype, 'scrollToOffset');
+  const { button, scrollTo } = await renderScrollableGrid();
+  scrollTo(1200);
+
+  ReactTestRenderer.act(() => {
+    button().props.onPress();
+  });
+
+  expect(scrollToOffset).toHaveBeenCalledWith({ offset: 0, animated: true });
 });
