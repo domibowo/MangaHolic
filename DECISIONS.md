@@ -856,3 +856,51 @@ diputar ulang, titik zoom benar, dan memudar sebagai satu gambar. Geraknya
 dicek lewat rekaman layar APK release (emulator Android 16) dan build Release
 (simulator iPhone 17 Pro). Belum dicek: HP fisik, Android 11 ke bawah, dan
 "kurangi gerakan" di iOS.
+
+---
+
+## 030 — Laporan MangaDex@Home ditunda
+
+**Tanggal:** 2026-12-31
+**Status:** Ditunda
+
+**Konteks:** [dokumentasi MangaDex](https://api.mangadex.org/docs/04-chapter/retrieving-chapter/)
+meminta client melapor ke `POST https://api.mangadex.network/report` untuk tiap
+gambar yang diambil dari server di luar `mangadex.org`, berhasil atau gagal:
+`url`, `success`, `bytes`, `duration`, `cached` (`true` kalau header `X-Cache`
+berawalan `HIT`, menurut
+[halaman dokumentasi lama](https://api.mangadex.org/docs/retrieving-chapter)).
+Kalau gagal, client juga diminta mengambil server baru dari
+`/at-home/server`. Halaman chapter app ini berasal dari server
+`*.mangadex.network`, jadi aturan itu berlaku.
+
+**Temuan (31 Desember 2026):**
+
+- `api.mangadex.network` membalas HTTP 522 (server asal tidak bisa dihubungi)
+  untuk `/ping` dan `OPTIONS /report` dari laptop pengembang, dan untuk `/ping`
+  dari satu jaringan lain.
+- Ekstensi MangaDex milik Keiyoushi (pihak ketiga)
+  [menghapus laporan ini pada Agustus 2025](https://github.com/keiyoushi/extensions-source/pull/10250)
+  dengan catatan bahwa laporan tidak diwajibkan lagi dan situs MangaDex tidak
+  mengirimnya. Pernyataan resmi dari MangaDex tidak ditemukan.
+- `Image` React Native tidak memberi semua data. `url`, `success`, dan
+  `duration` bisa diukur. `bytes` hanya ada di iOS (`onProgress`); di Android
+  nilainya tingkat kemajuan, bukan byte. Header `X-Cache` tidak diteruskan saat
+  gambar berhasil dimuat.
+
+**Keputusan:** belum dikerjakan. Laporan tidak akan sampai dan tidak bisa diuji.
+
+**Pendekatan yang dipertimbangkan:**
+
+| Cara | Trade-off | |
+|---|---|---|
+| Catat dan tunda | permintaan di dokumentasi belum dipenuhi | dipilih |
+| JavaScript saja: `bytes` dan `cached` dari permintaan kecil tambahan | satu permintaan ekstra per halaman; `cached` menggambarkan permintaan kedua | ditolak |
+| Kode native yang membaca respons gambar (Android dan iOS) | paling akurat dan paling besar | ditolak selama server laporan mati |
+
+**Cek lagi kalau:** `https://api.mangadex.network/ping` sudah menjawab, atau
+MangaDex menyatakan resmi apakah laporan masih diwajibkan.
+
+**Terkait:** tombol "Try again" di Reader sudah meminta `/at-home/server` lagi,
+tapi proxy menyimpan jawabannya 5 menit, sehingga server yang sama bisa kembali.
+Belum diubah.

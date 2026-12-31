@@ -529,7 +529,9 @@ Ch. 155 (halaman gambar).
       Android 16 (gagal muat detail dan manga tanpa chapter; gagal muat daftar
       chapter saja hanya lewat test).
 - [ ] Zoom halaman di Reader (di Android butuh dependency baru — usulkan dulu)
-- [ ] Lapor hasil muat gambar ke MangaDex@Home (diminta aturan API MangaDex)
+- [ ] Lapor hasil muat gambar ke MangaDex@Home (diminta dokumentasi API
+      MangaDex). Ditunda: server laporannya membalas 522 pada 31 Desember 2026
+      ([DECISIONS.md #030](./DECISIONS.md)).
 - [ ] Dark mode (NativeWind `dark:` variant)
 - [ ] Offline cache untuk chapter yang sudah dibaca
 - [x] App icon & splash screen sesuai DESIGN.md ([DECISIONS.md #024](./DECISIONS.md)).
