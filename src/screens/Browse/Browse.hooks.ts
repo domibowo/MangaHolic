@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 import {
   useGetLatestChaptersQuery,
   useGetMangaByIdsQuery,
+  useGetMangaWithEnglishChaptersQuery,
   useGetRecommendedMangaQuery,
 } from '../../api/mangadexApi';
 import type { RootState } from '../../store';
@@ -67,7 +68,7 @@ export function useLatestChapters() {
  * Isi rak "Continue reading" dan "For you" dari catatan baca (DECISIONS.md
  * #031). `popularIds` = isi rak "Most popular", supaya tidak diulang.
  */
-export function useReadingShelves(popularIds: string[]) {
+export function useReadingShelves(popularIds: string[], isPopularLoading: boolean) {
   const history = useSelector((state: RootState) => state.library.history);
   const lastRead = useSelector((state: RootState) => state.library.lastRead);
   const bookmarkedIds = useSelector((state: RootState) => state.library.bookmarkedMangaIds);
@@ -112,16 +113,22 @@ export function useReadingShelves(popularIds: string[]) {
     genres.map((genre) => genre.id),
     { skip: !hasGenres },
   );
-  const forYouItems = hasGenres
-    ? (recommended.data ?? [])
-        .filter(
-          (manga) =>
-            !history?.[manga.id] &&
-            !bookmarkedIds.includes(manga.id) &&
-            !popularIds.includes(manga.id),
-        )
-        .slice(0, FOR_YOU_LIMIT)
+  const candidates = hasGenres
+    ? (recommended.data ?? []).filter(
+        (manga) =>
+          !history?.[manga.id] &&
+          !bookmarkedIds.includes(manga.id) &&
+          !popularIds.includes(manga.id),
+      )
     : [];
+  // Selagi Most popular belum datang, kandidatnya masih akan berubah.
+  const readable = useGetMangaWithEnglishChaptersQuery(
+    { mangaIds: candidates.map((manga) => manga.id), limit: FOR_YOU_LIMIT },
+    { skip: candidates.length === 0 || isPopularLoading },
+  );
+  const forYouItems = candidates.filter((manga) => readable.data?.includes(manga.id));
+  const isPickingForYou =
+    recommended.isFetching || readable.isFetching || (candidates.length > 0 && isPopularLoading);
 
   // State hanya berlaku selagi rak kosong, seperti rak lain.
   const continueReading = {
@@ -133,7 +140,7 @@ export function useReadingShelves(popularIds: string[]) {
   const forYou = {
     items: forYouItems,
     genreNames: genres.map((genre) => genre.name),
-    isLoading: forYouItems.length === 0 && recommended.isFetching,
+    isLoading: forYouItems.length === 0 && isPickingForYou,
     isError: forYouItems.length === 0 && recommended.isError,
     onRetry: recommended.refetch,
   };

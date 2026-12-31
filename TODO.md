@@ -542,9 +542,15 @@ Ch. 155 (halaman gambar).
       Android 11 ke bawah belum dicek.
 - [x] Browse: rak Continue reading dan For you dari kebiasaan baca
       ([DECISIONS.md #031](./DECISIONS.md)). Dicek di simulator iPhone 17 Pro dan
-      emulator Android 16; unpreferred setelah 7 hari hanya lewat test.
+      emulator Android 16; unpreferred setelah 7 hari hanya lewat test. For you
+      hanya menyarankan manga berchapter Inggris: dicek di APK release pada
+      emulator Android 16 (10 saran).
+- [x] Tombol kecil scroll ke atas di grid manga. Dicek di Browse pada APK
+      release di emulator Android 16.
 - [x] CI GitHub Actions: lint, tsc, dan test di setiap pull request dan push ke
       `main` (`.github/workflows/ci.yml`).
+- [x] LICENSE (MIT) di repo app dan proxy.
+- [x] Demo GIF di README, direkam dari build Release di simulator iPhone 17.
 - [ ] Review aksesibilitas dasar (kontras warna, ukuran tap target)
 - [ ] Deteksi/pesan khusus untuk chapter berbayar yang masa gratisnya
       habis — `externalUrl` kosong tapi halaman dari `/at-home/server`

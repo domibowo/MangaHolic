@@ -82,12 +82,33 @@ interface Options {
   history?: Record<string, ReadingHistory>;
   picks?: typeof PICKS;
   failRead?: boolean;
+  /** Manga yang daftar chapter Inggrisnya kosong. */
+  noEnglish?: string[];
+  /** Manga yang pengecekan chapternya gagal. */
+  failCheck?: string[];
+  /** Most popular datang belakangan. */
+  slowPopular?: boolean;
 }
 
-async function openBrowse({ history = HISTORY, picks = PICKS, failRead = false }: Options = {}) {
+async function openBrowse({
+  history = HISTORY,
+  picks = PICKS,
+  failRead = false,
+  noEnglish = [],
+  failCheck = [],
+  slowPopular = false,
+}: Options = {}) {
   const state = { failRead };
   const requests = fakeProxy((url) => {
     const params = url.searchParams;
+    if (url.pathname.endsWith('/aggregate')) {
+      const mangaId = url.pathname.split('/').slice(-2)[0];
+      if (failCheck.includes(mangaId)) {
+        return { status: 429, body: {} };
+      }
+      // MangaDex mengirim array kosong, bukan objek, kalau tidak ada chapter.
+      return { body: { volumes: noEnglish.includes(mangaId) ? [] : { '1': { chapters: {} } } } };
+    }
     if (url.pathname.endsWith('/manga/tag')) {
       return { body: { data: [] } };
     }
@@ -103,7 +124,10 @@ async function openBrowse({ history = HISTORY, picks = PICKS, failRead = false }
       return { body: { data: picks, total: picks.length } };
     }
     if (params.has('order[followedCount]')) {
-      return { body: { data: POPULAR, total: 1 } };
+      const reply = { body: { data: POPULAR, total: 1 } };
+      return slowPopular
+        ? new Promise<typeof reply>((resolve) => setTimeout(() => resolve(reply), 100))
+        : reply;
     }
     return { body: { data: [rawManga('g1', 'Grid One')], total: 1 } };
   });
@@ -114,7 +138,8 @@ async function openBrowse({ history = HISTORY, picks = PICKS, failRead = false }
   await waitFor(() => expect(screenText(renderer)).toContain('Grid One'));
   const picksRequests = () =>
     requests.filter((url) => url.searchParams.get('includedTagsMode') === 'OR');
-  return { renderer, requests, navigate, state, picksRequests };
+  const checks = () => requests.filter((url) => url.pathname.endsWith('/aggregate'));
+  return { renderer, requests, navigate, state, picksRequests, checks };
 }
 
 type Renderer = ReactTestRenderer.ReactTestRenderer;
@@ -197,6 +222,7 @@ test('suggests popular manga in the genres of preferred manga, without repeats',
   expect(params.getAll('includedTags[]')).toEqual(['g-fantasy', 'g-action']);
   expect(params.get('order[followedCount]')).toBe('desc');
   expect(params.get('limit')).toBe('40');
+  expect(params.getAll('availableTranslatedLanguage[]')).toEqual(['en']);
 
   await press(renderer, 'Pick One');
   expect(navigate).toHaveBeenCalledWith('MangaDetail', { mangaId: 'pick1' });
@@ -215,6 +241,49 @@ test('hides For you when nothing new is left to suggest', async () => {
   await waitFor(() => expect(picksRequests()).toHaveLength(1));
 
   await waitFor(() => expect(screenText(renderer)).not.toContain('For you'));
+});
+
+// MangaDex menandai sebagian judul punya terjemahan Inggris padahal chapternya
+// sudah diturunkan (mis. One-Punch Man), jadi daftar chapternya yang dicek.
+test('leaves out suggestions that have no English chapters', async () => {
+  const { renderer, checks } = await openBrowse({ noEnglish: ['pick1'] });
+
+  await waitFor(() => expect(cards(renderer, 'for-you-shelf')).toEqual(['Pick Two']));
+  expect(checks()[0].searchParams.getAll('translatedLanguage[]')).toEqual(['en']);
+});
+
+test('hides For you when no suggestion has English chapters', async () => {
+  const { renderer, checks } = await openBrowse({ noEnglish: ['pick1', 'pick2'] });
+  await waitFor(() => expect(checks()).toHaveLength(2));
+
+  await waitFor(() => expect(screenText(renderer)).not.toContain('For you'));
+});
+
+test('keeps a suggestion whose chapter list cannot be checked', async () => {
+  const { renderer } = await openBrowse({ failCheck: ['pick1'] });
+
+  await waitFor(() =>
+    expect(cards(renderer, 'for-you-shelf')).toEqual(['Pick One', 'Pick Two']),
+  );
+});
+
+test('waits for Most popular before checking chapters', async () => {
+  const { renderer, checks } = await openBrowse({ slowPopular: true });
+
+  await waitFor(() =>
+    expect(cards(renderer, 'for-you-shelf')).toEqual(['Pick One', 'Pick Two']),
+  );
+  // 'hit' ada di Most popular, jadi tidak pernah perlu ditanyakan.
+  expect(checks()).toHaveLength(2);
+});
+
+test('stops checking once the shelf is full', async () => {
+  const picks = Array.from({ length: 25 }, (_, i) => rawManga(`p${i}`, `Title ${i}`));
+  const { renderer, checks } = await openBrowse({ picks, noEnglish: ['p0'] });
+
+  await waitFor(() => expect(cards(renderer, 'for-you-shelf')).toHaveLength(10), 300);
+  // Tiga kelompok berisi lima; sisanya tidak perlu ditanyakan.
+  expect(checks()).toHaveLength(15);
 });
 
 test('orders the sections from Continue reading down to All manga', async () => {
