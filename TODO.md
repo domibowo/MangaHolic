@@ -543,6 +543,8 @@ Ch. 155 (halaman gambar).
 - [x] Browse: rak Continue reading dan For you dari kebiasaan baca
       ([DECISIONS.md #031](./DECISIONS.md)). Dicek di simulator iPhone 17 Pro dan
       emulator Android 16; unpreferred setelah 7 hari hanya lewat test.
+- [x] CI GitHub Actions: lint, tsc, dan test di setiap pull request dan push ke
+      `main` (`.github/workflows/ci.yml`).
 - [ ] Review aksesibilitas dasar (kontras warna, ukuran tap target)
 - [ ] Deteksi/pesan khusus untuk chapter berbayar yang masa gratisnya
       habis — `externalUrl` kosong tapi halaman dari `/at-home/server`
