@@ -1,7 +1,7 @@
 /**
  * @format
  */
-import { Text } from 'react-native';
+import { StatusBar, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 
@@ -202,4 +202,23 @@ test('does not treat a shared suffix like .co.jp as the publisher domain', async
 
   expect(allows('https://www.shueisha.co.jp/')).toBe(true);
   expect(allows('https://spam.co.jp/')).toBe(false);
+});
+
+// Reader berlatar hitam; ikon gelap bawaan app tidak terlihat di sana.
+test.each([
+  ['external', EXTERNAL_URL],
+  ['hosted', null],
+])('uses light status bar icons on the %s chapter screen', async (_, externalUrl) => {
+  fakeProxy((url) =>
+    url.pathname === '/chapter/c1'
+      ? { body: { data: rawChapter('c1', externalUrl) } }
+      : { body: { baseUrl: 'https://pages.test', chapter: { hash: 'h', data: ['1.png'], dataSaver: [] } } },
+  );
+
+  const renderer = await renderReader('c1');
+  await waitFor(() => expect(screenText(renderer)).toContain(externalUrl ? 'MangaDex' : '1 / 1'));
+
+  expect(renderer.root.findAllByType(StatusBar).map((bar) => bar.props.barStyle)).toContain(
+    'light-content',
+  );
 });
