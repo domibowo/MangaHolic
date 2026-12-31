@@ -856,3 +856,170 @@ diputar ulang, titik zoom benar, dan memudar sebagai satu gambar. Geraknya
 dicek lewat rekaman layar APK release (emulator Android 16) dan build Release
 (simulator iPhone 17 Pro). Belum dicek: HP fisik, Android 11 ke bawah, dan
 "kurangi gerakan" di iOS.
+
+---
+
+## 030 — Laporan MangaDex@Home ditunda
+
+**Tanggal:** 2026-12-31
+**Status:** Ditunda
+
+**Konteks:** [dokumentasi MangaDex](https://api.mangadex.org/docs/04-chapter/retrieving-chapter/)
+meminta client melapor ke `POST https://api.mangadex.network/report` untuk tiap
+gambar yang diambil dari server di luar `mangadex.org`, berhasil atau gagal:
+`url`, `success`, `bytes`, `duration`, `cached` (`true` kalau header `X-Cache`
+berawalan `HIT`, menurut
+[halaman dokumentasi lama](https://api.mangadex.org/docs/retrieving-chapter)).
+Kalau gagal, client juga diminta mengambil server baru dari
+`/at-home/server`. Halaman chapter app ini berasal dari server
+`*.mangadex.network`, jadi aturan itu berlaku.
+
+**Temuan (31 Desember 2026):**
+
+- `api.mangadex.network` membalas HTTP 522 (server asal tidak bisa dihubungi)
+  untuk `/ping` dan `OPTIONS /report` dari laptop pengembang, dan untuk `/ping`
+  dari satu jaringan lain.
+- Ekstensi MangaDex milik Keiyoushi (pihak ketiga)
+  [menghapus laporan ini pada Agustus 2025](https://github.com/keiyoushi/extensions-source/pull/10250)
+  dengan catatan bahwa laporan tidak diwajibkan lagi dan situs MangaDex tidak
+  mengirimnya. Pernyataan resmi dari MangaDex tidak ditemukan.
+- `Image` React Native tidak memberi semua data. `url`, `success`, dan
+  `duration` bisa diukur. `bytes` hanya ada di iOS (`onProgress`); di Android
+  nilainya tingkat kemajuan, bukan byte. Header `X-Cache` tidak diteruskan saat
+  gambar berhasil dimuat.
+
+**Keputusan:** belum dikerjakan. Laporan tidak akan sampai dan tidak bisa diuji.
+
+**Pendekatan yang dipertimbangkan:**
+
+| Cara | Trade-off | |
+|---|---|---|
+| Catat dan tunda | permintaan di dokumentasi belum dipenuhi | dipilih |
+| JavaScript saja: `bytes` dan `cached` dari permintaan kecil tambahan | satu permintaan ekstra per halaman; `cached` menggambarkan permintaan kedua | ditolak |
+| Kode native yang membaca respons gambar (Android dan iOS) | paling akurat dan paling besar | ditolak selama server laporan mati |
+
+**Cek lagi kalau:** `https://api.mangadex.network/ping` sudah menjawab, atau
+MangaDex menyatakan resmi apakah laporan masih diwajibkan.
+
+**Terkait:** tombol "Try again" di Reader sudah meminta `/at-home/server` lagi,
+tapi proxy menyimpan jawabannya 5 menit, sehingga server yang sama bisa kembali.
+Belum diubah.
+
+---
+
+## 031 — Continue reading dan For you dari kebiasaan baca
+
+**Tanggal:** 2026-12-31
+**Status:** Diterapkan
+
+**Konteks:** app menebak manga mana yang disukai dari cara membacanya. Manga
+yang cuma dicoba sebentar lalu ditinggal tidak ditawarkan lagi; yang dibaca
+berulang didahulukan.
+
+**Tujuan:** kembali ke bacaan dengan satu ketukan, dan menemukan manga lain yang
+sesuai selera.
+
+**Bukan tujuan:** akun atau sinkronisasi antar HP, label "unpreferred" yang
+terlihat, menghapus riwayat satu per satu, notifikasi, perubahan di Search dan
+Library.
+
+### Status per manga
+
+Dihitung dari catatan di HP setiap dibutuhkan, tidak disimpan. Diperiksa
+berurutan dari atas.
+
+| Status | Syarat |
+|---|---|
+| Preferred | dibaca di 2 hari berbeda, atau 3 chapter selesai |
+| Unpreferred | semua syarat: hanya 1 chapter pernah dibuka, tidak selesai, tidak dibuka lagi selama 7 hari, manga punya lebih dari 5 chapter, tidak di-bookmark |
+| Netral | selain itu |
+
+- "Dibaca" berarti halaman chapter benar-benar tampil di Reader. Membuka
+  detail saja tidak dihitung.
+- "Selesai" berarti halaman terakhir chapter tercapai.
+- Chapter di situs resmi (WebView) dihitung sebagai hari baca, tapi tidak pernah
+  membuat manga jadi unpreferred, karena halamannya tidak bisa dihitung.
+- Jumlah chapter yang belum diketahui dianggap sedikit, supaya tidak salah
+  menilai.
+- Pembaca yang sudah sampai chapter terbaru tidak akan jadi unpreferred, karena
+  chapternya selesai.
+- Manga unpreferred yang dibuka lagi di hari lain menjadi preferred.
+
+### Tampilan Browse
+
+Teks UI berbahasa Inggris. Dua bagian bertanda `+` baru.
+
+```
+Mangaholic
++ Continue reading
+  [cover] Manga A    [cover] Manga B    ->
+          Ch. 12             Ch. 3
+          Page 8             Page 1
+  New chapters       (tidak berubah)
++ For you
+  Because you read Fantasy and Action
+  [cover] [cover] [cover] [cover]       ->
+  Most popular       (tidak berubah)
+  All manga          (tidak berubah)
+```
+
+**Continue reading**
+
+- Isi: semua manga di riwayat kecuali unpreferred, paling banyak 10. Preferred
+  di depan, lalu yang paling baru dibaca.
+- Ketukan membuka Reader di chapter dan halaman terakhir.
+- Tersembunyi kalau kosong.
+
+**For you**
+
+- Genre: 3 yang paling sering muncul di manga preferred (hanya tag kelompok
+  `genre`).
+- Isi: manga paling banyak di-follow yang punya salah satu genre itu. Dibuang:
+  yang ada di riwayat, di bookmark, dan di rak Most popular. Ditampilkan paling
+  banyak 10.
+- Filter genre di Browse tetap "harus semua"; hanya For you yang memakai "salah
+  satu".
+- Tersembunyi kalau belum ada manga preferred atau hasilnya kosong.
+
+Gagal memuat ditangani seperti rak lain: pesan dan "Try again".
+
+### Catatan yang disimpan
+
+Field baru `history` di `librarySlice`, per manga: waktu terakhir dibaca, hari
+baca (cukup 2), chapter yang dibuka (cukup 2), chapter yang selesai (cukup 3),
+chapter terakhir beserta labelnya, jumlah chapter, dan apakah pernah lewat
+WebView. Nomor halaman tetap diambil dari `lastRead`, yang tidak diubah. Field-nya opsional, jadi data
+tersimpan tidak perlu dimigrasi. Riwayat mulai terisi sejak fitur ini terpasang.
+
+### Pembagian kode
+
+| Tempat | Isi |
+|---|---|
+| `src/utils/readingStatus.ts` (baru) | menentukan status dan memilih genre; waktu sekarang diberikan dari luar supaya bisa dites |
+| `src/store/librarySlice.ts` | field `history` dan reducer-nya |
+| `src/screens/Reader` | mencatat saat halaman tampil dan saat selesai |
+| `src/api/mangadexApi.ts` | endpoint rekomendasi (`includedTagsMode=OR`, 40 hasil sebelum disaring) |
+| `src/screens/Browse/Browse.hooks.ts` | merangkai isi kedua rak |
+| `src/components/ContinueCard.tsx` (baru) | kartu Continue reading |
+
+Tanpa dependency baru.
+
+**Urutan pengerjaan:** catatan dan status, lalu Continue reading, lalu For you.
+
+### Pendekatan yang dipertimbangkan
+
+| Cara | Trade-off | |
+|---|---|---|
+| Aturan sederhana di HP | mudah dijelaskan dan dites; kasar | dipilih |
+| Skor yang meluruh seiring waktu | lebih halus; hasilnya sulit dijelaskan dan disetel | ditolak |
+| Rekomendasi dari server | butuh akun dan backend | ditolak |
+
+**Trade-off yang diterima:** tebakan bisa salah, misalnya pembaca cuma sedang
+sibuk; akibatnya manga itu hanya hilang dari Continue reading dan masih bisa
+dibuka lagi lewat Search. Angka 2 hari, 3 chapter, 7 hari, dan 5 chapter adalah
+tebakan awal. Riwayat hilang kalau app dihapus.
+
+**Test:** aturan status dan pemilihan genre (waktu disuntikkan), pencatatan di
+Reader, dan isi kedua rak. Dicek juga dengan membaca chapter sungguhan di
+simulator iPhone 17 Pro dan emulator Android 16. Belum dicek di perangkat: HP
+fisik, unpreferred setelah 7 hari (hanya lewat test), dan chapter WebView.

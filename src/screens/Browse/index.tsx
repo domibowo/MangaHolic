@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useGetMangaTagsQuery, type MangaSort } from '../../api/mangadexApi';
 import ChapterCard from '../../components/ChapterCard';
+import ContinueCard from '../../components/ContinueCard';
 import FilterDropdown from '../../components/FilterDropdown';
 import MangaGrid from '../../components/MangaGrid';
 import RankedCard from '../../components/RankedCard';
@@ -12,7 +13,7 @@ import { useMangaSearch } from '../../hooks/useMangaSearch';
 import type { BrowseStackScreenProps } from '../../navigation/types';
 import type { MangaStatus } from '../../types/manga';
 import { formatTimeAgo } from '../../utils/time';
-import { useLatestChapters } from './Browse.hooks';
+import { useLatestChapters, useReadingShelves } from './Browse.hooks';
 
 const STATUS_OPTIONS: Array<{ id: MangaStatus; label: string }> = [
   { id: 'ongoing', label: 'Ongoing' },
@@ -31,6 +32,10 @@ const SORT_OPTIONS: Array<{ id: MangaSort; label: string }> = [
 // Bukan "Popular": isinya akan mengulang rak "Most popular" di atasnya.
 const DEFAULT_SORT: MangaSort = 'rating';
 const POPULAR_COUNT = 10;
+
+/** "Fantasy", "Fantasy and Action", "Fantasy, Action and Drama". */
+const joinNames = (names: string[]) =>
+  [names.slice(0, -1).join(', '), ...names.slice(-1)].filter(Boolean).join(' and ');
 
 export default function BrowseScreen({ navigation }: BrowseStackScreenProps<'Browse'>) {
   const [genreIds, setGenreIds] = useState<string[]>([]);
@@ -53,6 +58,9 @@ export default function BrowseScreen({ navigation }: BrowseStackScreenProps<'Bro
   const popular = useMangaSearch({ sort: 'followedCount' });
   const topManga = popular.data?.slice(0, POPULAR_COUNT) ?? [];
   const openManga = (mangaId: string) => navigation.navigate('MangaDetail', { mangaId });
+  const { continueReading, forYou, refresh: refreshShelves } = useReadingShelves(
+    topManga.map((manga) => manga.id),
+  );
 
   const results = useMangaSearch({
     includedTags: genreIds.length > 0 ? genreIds : undefined,
@@ -66,7 +74,12 @@ export default function BrowseScreen({ navigation }: BrowseStackScreenProps<'Bro
     if (hasTagsError) {
       refetchTags();
     }
-    await Promise.all([latest.refresh(), popular.refresh(), results.refresh()]);
+    await Promise.all([
+      latest.refresh(),
+      popular.refresh(),
+      results.refresh(),
+      refreshShelves(),
+    ]);
     setIsRefreshing(false);
   }
 
@@ -91,6 +104,28 @@ export default function BrowseScreen({ navigation }: BrowseStackScreenProps<'Bro
             <Text className="px-md pb-sm pt-md font-heading text-heading-1 text-ink">
               Mangaholic
             </Text>
+            {continueReading.isVisible ? (
+              <Shelf
+                title="Continue reading"
+                testID="continue-shelf"
+                height={96}
+                isLoading={continueReading.isLoading}
+                isError={continueReading.isError}
+                isEmpty={false}
+                onRetry={continueReading.onRetry}>
+                {continueReading.items.map(({ manga, chapterId, details }) => (
+                  <ContinueCard
+                    key={manga.id}
+                    title={manga.title}
+                    coverUrl={manga.coverUrl}
+                    details={details}
+                    onPress={() =>
+                      navigation.navigate('Reader', { mangaId: manga.id, chapterId })
+                    }
+                  />
+                ))}
+              </Shelf>
+            ) : null}
             <Shelf
               title="New chapters"
               testID="new-chapters-shelf"
@@ -116,6 +151,26 @@ export default function BrowseScreen({ navigation }: BrowseStackScreenProps<'Bro
                 ) : null,
               )}
             </Shelf>
+            {forYou.isVisible ? (
+              <Shelf
+                title="For you"
+                subtitle={`Because you read ${joinNames(forYou.genreNames)}`}
+                testID="for-you-shelf"
+                height={198}
+                isLoading={forYou.isLoading}
+                isError={forYou.isError}
+                isEmpty={false}
+                onRetry={forYou.onRetry}>
+                {forYou.items.map((manga) => (
+                  <RankedCard
+                    key={manga.id}
+                    title={manga.title}
+                    coverUrl={manga.coverUrl}
+                    onPress={() => openManga(manga.id)}
+                  />
+                ))}
+              </Shelf>
+            ) : null}
             <Shelf
               title="Most popular"
               testID="popular-shelf"

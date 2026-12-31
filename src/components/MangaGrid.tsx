@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 
 import Button from './Button';
 import MangaCard from './MangaCard';
+import ScrollTopButton from './ScrollTopButton';
 import type { MangaListItem } from '../types/manga';
 
 const GRID_COLUMNS = 2;
@@ -85,6 +86,7 @@ export default function MangaGrid({
   const headerHeightRef = useRef(0);
   headerHeightRef.current = headerHeight;
   const previousResetKey = useRef(resetKey);
+  const [isScrolledFar, setIsScrolledFar] = useState(false);
 
   // Tanpa ini, user yang sudah scroll jauh mendarat di dasar hasil yang baru,
   // lalu halaman berikutnya langsung ikut dimuat. Tujuannya awal grid (di
@@ -175,43 +177,55 @@ export default function MangaGrid({
   }
 
   return (
-    <FlatList
-      ref={listRef}
-      data={listData}
-      onEndReached={onEndReached}
-      onEndReachedThreshold={1}
-      refreshControl={
-        onRefresh && (
-          <RefreshControl
-            refreshing={isRefreshing}
-            onRefresh={onRefresh}
-            tintColor="#211f1c"
-            colors={['#211f1c']}
-          />
-        )
-      }
-      // Tanpa ini, tap pertama saat keyboard terbuka cuma menutup keyboard.
-      keyboardShouldPersistTaps="handled"
-      ListFooterComponent={footer}
-      keyExtractor={(item, index) => (item.type === 'row' ? item.row.key : `${item.type}-${index}`)}
-      renderItem={renderItem}
-      ListHeaderComponent={
-        ListHeaderComponent && (
-          <View
-            testID="grid-header"
-            onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}>
-            {ListHeaderComponent}
-          </View>
-        )
-      }
-      onLayout={(event) => setListHeight(event.nativeEvent.layout.height)}
-      // Selagi hasil baru dimuat isinya pendek; tanpa tinggi minimum list
-      // tidak bisa bertahan di awal grid dan melorot ke header.
-      contentContainerStyle={
-        headerHeight > 0 ? { minHeight: headerHeight + listHeight } : undefined
-      }
-      stickyHeaderIndices={stickyHeaderIndices}
-      contentContainerClassName={contentContainerClassName}
-    />
+    <View className="flex-1">
+      <FlatList
+        ref={listRef}
+        data={listData}
+        onEndReached={onEndReached}
+        onEndReachedThreshold={1}
+        refreshControl={
+          onRefresh && (
+            <RefreshControl
+              refreshing={isRefreshing}
+              onRefresh={onRefresh}
+              tintColor="#211f1c"
+              colors={['#211f1c']}
+            />
+          )
+        }
+        // Tanpa ini, tap pertama saat keyboard terbuka cuma menutup keyboard.
+        keyboardShouldPersistTaps="handled"
+        ListFooterComponent={footer}
+        keyExtractor={(item, index) => (item.type === 'row' ? item.row.key : `${item.type}-${index}`)}
+        renderItem={renderItem}
+        ListHeaderComponent={
+          ListHeaderComponent && (
+            <View
+              testID="grid-header"
+              onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}>
+              {ListHeaderComponent}
+            </View>
+          )
+        }
+        onLayout={(event) => setListHeight(event.nativeEvent.layout.height)}
+        // Tombol ke atas baru muncul setelah lewat satu layar penuh.
+        onScroll={(event) =>
+          setIsScrolledFar(listHeight > 0 && event.nativeEvent.contentOffset.y > listHeight)
+        }
+        scrollEventThrottle={100}
+        // Selagi hasil baru dimuat isinya pendek; tanpa tinggi minimum list
+        // tidak bisa bertahan di awal grid dan melorot ke header.
+        contentContainerStyle={
+          headerHeight > 0 ? { minHeight: headerHeight + listHeight } : undefined
+        }
+        stickyHeaderIndices={stickyHeaderIndices}
+        contentContainerClassName={contentContainerClassName}
+      />
+      {isScrolledFar ? (
+        <ScrollTopButton
+          onPress={() => listRef.current?.scrollToOffset({ offset: 0, animated: true })}
+        />
+      ) : null}
+    </View>
   );
 }

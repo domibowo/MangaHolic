@@ -1,11 +1,13 @@
 # Mangaholic
 
+[![CI](https://github.com/domibowo/MangaHolic/actions/workflows/ci.yml/badge.svg)](https://github.com/domibowo/MangaHolic/actions/workflows/ci.yml)
+
 A manga reader for Android and iOS, built with React Native CLI (bare
 workflow) and TypeScript on top of the [MangaDex API](https://api.mangadex.org/docs).
 
 | Browse | Search | Detail | Chapters | Library |
 |---|---|---|---|---|
-| <img src="docs/screenshots/browse.png" width="200" alt="Browse screen with new chapters, most popular and all manga sections"> | <img src="docs/screenshots/search.png" width="200" alt="Search results for Frieren"> | <img src="docs/screenshots/detail.png" width="200" alt="Manga detail screen"> | <img src="docs/screenshots/chapters.png" width="200" alt="Formatted description with links, a continue button and the chapter list with upload dates"> | <img src="docs/screenshots/library.png" width="200" alt="Library with bookmarked manga"> |
+| <img src="docs/screenshots/browse.png" width="200" alt="Browse screen with continue reading, new chapters and for you sections"> | <img src="docs/screenshots/search.png" width="200" alt="Search results for Frieren"> | <img src="docs/screenshots/detail.png" width="200" alt="Manga detail screen"> | <img src="docs/screenshots/chapters.png" width="200" alt="Formatted description with links, a continue button and the chapter list with upload dates"> | <img src="docs/screenshots/library.png" width="200" alt="Library with bookmarked manga"> |
 
 ## Features
 
@@ -20,7 +22,11 @@ workflow) and TypeScript on top of the [MangaDex API](https://api.mangadex.org/d
   chapter buttons, and a retry for pages that fail to load. Chapters that are
   only published on an official external site open in an in-app WebView.
   The Reader credits the scanlation group and MangaDex.
-- **Continue reading** from the last chapter and page of each manga.
+- **Continue reading** from the last chapter and page of each manga, both on the
+  detail page and in a row at the top of Browse.
+- **For you**, suggestions from the genres of the manga you keep coming back to.
+  A manga tried briefly and left for a week drops out of Continue reading.
+  Everything is worked out on the device.
 - **Library** of bookmarked manga, stored on the device.
 
 ## Tech stack
@@ -135,7 +141,8 @@ yarn lint
 yarn tsc --noEmit
 ```
 
-Screen tests run against the real Redux store, with only `fetch` faked.
+Screen tests run against the real Redux store, with only `fetch` faked. GitHub
+Actions runs all three checks on every pull request and push to `main`.
 
 ## Status and known limitations
 

@@ -529,7 +529,9 @@ Ch. 155 (halaman gambar).
       Android 16 (gagal muat detail dan manga tanpa chapter; gagal muat daftar
       chapter saja hanya lewat test).
 - [ ] Zoom halaman di Reader (di Android butuh dependency baru — usulkan dulu)
-- [ ] Lapor hasil muat gambar ke MangaDex@Home (diminta aturan API MangaDex)
+- [ ] Lapor hasil muat gambar ke MangaDex@Home (diminta dokumentasi API
+      MangaDex). Ditunda: server laporannya membalas 522 pada 31 Desember 2026
+      ([DECISIONS.md #030](./DECISIONS.md)).
 - [ ] Dark mode (NativeWind `dark:` variant)
 - [ ] Offline cache untuk chapter yang sudah dibaca
 - [x] App icon & splash screen sesuai DESIGN.md ([DECISIONS.md #024](./DECISIONS.md)).
@@ -538,6 +540,11 @@ Ch. 155 (halaman gambar).
 - [x] Animasi splash "panel manga" ([DECISIONS.md #029](./DECISIONS.md)).
       Dicek di simulator iPhone 17 Pro dan emulator Android 16; splash untuk
       Android 11 ke bawah belum dicek.
+- [x] Browse: rak Continue reading dan For you dari kebiasaan baca
+      ([DECISIONS.md #031](./DECISIONS.md)). Dicek di simulator iPhone 17 Pro dan
+      emulator Android 16; unpreferred setelah 7 hari hanya lewat test.
+- [x] CI GitHub Actions: lint, tsc, dan test di setiap pull request dan push ke
+      `main` (`.github/workflows/ci.yml`).
 - [ ] Review aksesibilitas dasar (kontras warna, ukuran tap target)
 - [ ] Deteksi/pesan khusus untuk chapter berbayar yang masa gratisnya
       habis — `externalUrl` kosong tapi halaman dari `/at-home/server`
