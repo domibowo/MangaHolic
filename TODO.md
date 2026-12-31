@@ -540,6 +540,9 @@ Ch. 155 (halaman gambar).
 - [x] Animasi splash "panel manga" ([DECISIONS.md #029](./DECISIONS.md)).
       Dicek di simulator iPhone 17 Pro dan emulator Android 16; splash untuk
       Android 11 ke bawah belum dicek.
+- [x] Browse: rak Continue reading dan For you dari kebiasaan baca
+      ([DECISIONS.md #031](./DECISIONS.md)). Dicek di simulator iPhone 17 Pro dan
+      emulator Android 16; unpreferred setelah 7 hari hanya lewat test.
 - [ ] Review aksesibilitas dasar (kontras warna, ukuran tap target)
 - [ ] Deteksi/pesan khusus untuk chapter berbayar yang masa gratisnya
       habis — `externalUrl` kosong tapi halaman dari `/at-home/server`

@@ -24,7 +24,7 @@ import ChapterNav from '../../components/ChapterNav';
 import ReaderPage from '../../components/ReaderPage';
 import type { DetailStackScreenProps, ReaderMode } from '../../navigation/types';
 import type { RootState } from '../../store';
-import { saveReadingPosition } from '../../store/librarySlice';
+import { recordReading, saveReadingPosition } from '../../store/librarySlice';
 import { adjacentChapters, flattenChapters } from '../../utils/chapters';
 import { isSameSite } from '../../utils/isSameSite';
 
@@ -50,6 +50,9 @@ function ReaderContent({ navigation, route }: DetailStackScreenProps<'Reader'>) 
     lastRead?.chapterId === chapterId ? lastRead.page : 0,
   );
   const [currentPage, setCurrentPage] = useState(startPage);
+  // Halaman terjauh yang sempat tampil; di mode scroll halaman terakhir bisa
+  // terlihat tanpa menjadi halaman yang teratas.
+  const [furthestPage, setFurthestPage] = useState(startPage);
   const [attempt, setAttempt] = useState(0);
 
   // Chapter bisa di-simulpub resmi (mis. MangaPlus) — datanya tidak
@@ -70,10 +73,8 @@ function ReaderContent({ navigation, route }: DetailStackScreenProps<'Reader'>) 
   } = useGetAtHomeServerQuery(chapterId, { skip: !chapterMeta || Boolean(externalUrl) });
 
   const { data: volumes } = useGetMangaAggregateQuery({ mangaId });
-  const { current, previous, next } = adjacentChapters(
-    flattenChapters(volumes ?? []),
-    chapterId,
-  );
+  const chapterRows = flattenChapters(volumes ?? []);
+  const { current, previous, next } = adjacentChapters(chapterRows, chapterId);
   // `replace`: state halaman mulai bersih, dan tombol back tetap ke detail.
   const openChapter = (id: string) =>
     navigation.replace('Reader', {
@@ -96,11 +97,46 @@ function ReaderContent({ navigation, route }: DetailStackScreenProps<'Reader'>) 
     }
   }, [dispatch, isReadable, mangaId, chapterId, currentPage]);
 
+  const isExternal = Boolean(externalUrl);
+  const pageCount = pages?.pageUrls.length ?? 0;
+  const isFinished = !isExternal && pageCount > 0 && furthestPage >= pageCount - 1;
+  const chapterLabel = current?.label;
+  const chapterCount = volumes ? chapterRows.length : undefined;
+  // Catatan untuk Continue reading dan For you (DECISIONS.md #031).
+  useEffect(() => {
+    if (isReadable) {
+      dispatch(
+        recordReading({
+          mangaId,
+          chapterId,
+          at: Date.now(),
+          chapterLabel,
+          chapterCount,
+          finished: isFinished,
+          external: isExternal,
+        }),
+      );
+    }
+  }, [
+    dispatch,
+    isReadable,
+    mangaId,
+    chapterId,
+    chapterLabel,
+    chapterCount,
+    isFinished,
+    isExternal,
+  ]);
+
   const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 60 }).current;
   const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: ListViewToken[] }) => {
     const firstVisible = viewableItems[0]?.index;
+    const lastVisible = viewableItems[viewableItems.length - 1]?.index;
     if (firstVisible != null) {
       setCurrentPage(firstVisible);
+    }
+    if (lastVisible != null) {
+      setFurthestPage((furthest) => Math.max(furthest, lastVisible));
     }
   }).current;
 

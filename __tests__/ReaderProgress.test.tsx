@@ -295,3 +295,51 @@ test('opens in the reading mode it was given', async () => {
 
   expect(renderer.root.findByType(FlatList).props.horizontal).toBeFalsy();
 });
+
+const history = (store: { getState: () => { library: { history?: any } } }) =>
+  store.getState().library.history?.m1;
+
+test('notes what was read, with the chapter label and the number of chapters', async () => {
+  const { renderer, store } = await openReader('c2');
+  await loaded(renderer);
+
+  await waitFor(() =>
+    expect(history(store)).toMatchObject({
+      chapterId: 'c2',
+      chapterLabel: 'Vol. 1 Ch. 2',
+      chapterCount: 4,
+      finishedChapterIds: [],
+      lastWasExternal: false,
+    }),
+  );
+});
+
+test('counts a chapter as finished once its last page shows', async () => {
+  const { renderer, store } = await openReader('c2');
+  await loaded(renderer);
+
+  // Di mode scroll halaman terakhir bisa tampil tanpa menjadi yang teratas.
+  await ReactTestRenderer.act(async () => {
+    renderer.root.findByType(FlatList).props.onViewableItemsChanged!({
+      viewableItems: [{ index: 1 } as any, { index: 2 } as any],
+      changed: [],
+    });
+  });
+
+  expect(history(store).finishedChapterIds).toEqual(['c2']);
+});
+
+test('notes a chapter read on the official site', async () => {
+  const { store } = await openReader('c2', { externalUrl: 'https://publisher.test/2' });
+
+  await waitFor(() =>
+    expect(history(store)).toMatchObject({ lastWasExternal: true, finishedChapterIds: [] }),
+  );
+});
+
+test('notes nothing when the pages never load', async () => {
+  const { renderer, store } = await openReader('c2', { atHomeStatus: [500] });
+  await waitFor(() => expect(screenText(renderer)).toContain("Couldn't load the chapter pages."));
+
+  expect(history(store)).toBeUndefined();
+});

@@ -5,6 +5,7 @@ import { Provider } from 'react-redux';
 
 import { mangadexApi } from '../src/api/mangadexApi';
 import libraryReducer from '../src/store/librarySlice';
+import type { ReadingHistory } from '../src/utils/readingStatus';
 
 const mounted: Array<{
   renderer: ReactTestRenderer.ReactTestRenderer;
@@ -42,11 +43,14 @@ export function fakeProxy(handler: (url: URL) => FakeReply | Promise<FakeReply>)
 export function createTestStore(
   bookmarkedMangaIds: string[] = [],
   lastRead?: Record<string, { chapterId: string; page: number }>,
+  history?: Record<string, ReadingHistory>,
 ) {
   return configureStore({
     reducer: { library: libraryReducer, [mangadexApi.reducerPath]: mangadexApi.reducer },
     // Tanpa `lastRead` = bentuk data yang sudah tersimpan di HP versi lama.
-    preloadedState: { library: { bookmarkedMangaIds, ...(lastRead && { lastRead }) } },
+    preloadedState: {
+      library: { bookmarkedMangaIds, ...(lastRead && { lastRead }), ...(history && { history }) },
+    },
     middleware: (getDefault) => getDefault().concat(mangadexApi.middleware),
   });
 }

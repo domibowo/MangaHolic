@@ -20,7 +20,11 @@ workflow) and TypeScript on top of the [MangaDex API](https://api.mangadex.org/d
   chapter buttons, and a retry for pages that fail to load. Chapters that are
   only published on an official external site open in an in-app WebView.
   The Reader credits the scanlation group and MangaDex.
-- **Continue reading** from the last chapter and page of each manga.
+- **Continue reading** from the last chapter and page of each manga, both on the
+  detail page and in a row at the top of Browse.
+- **For you**, suggestions from the genres of the manga you keep coming back to.
+  A manga tried briefly and left for a week drops out of Continue reading.
+  Everything is worked out on the device.
 - **Library** of bookmarked manga, stored on the device.
 
 ## Tech stack

@@ -88,6 +88,8 @@ const CHAPTERS_PER_REQUEST = 500;
 const LATEST_MANGA_COUNT = 12;
 /** Satu manga sering upload beberapa chapter sekaligus, jadi ambil lebih banyak. */
 const LATEST_CHAPTERS_FETCHED = 60;
+/** Diambil lebih banyak dari yang tampil, karena yang sudah dikenal dibuang. */
+const RECOMMENDATIONS_FETCHED = 40;
 /** MangaDex menolak request dengan `offset + limit` di atas ini. */
 const MANGADEX_MAX_RESULTS = 10000;
 
@@ -128,6 +130,22 @@ export const mangadexApi = createApi({
         items: response.data.map(mapMangaListItem),
         total: response.total,
       }),
+      transformErrorResponse: normalizeError,
+    }),
+
+    // Rak "For you": manga paling banyak di-follow yang punya salah satu genre.
+    getRecommendedManga: builder.query<MangaListItem[], string[]>({
+      query: (genreIds) =>
+        `/manga${buildMangaDexQuery({
+          limit: RECOMMENDATIONS_FETCHED,
+          'includes[]': ['cover_art'],
+          'includedTags[]': genreIds,
+          // Bawaan MangaDex "AND": harus punya semua genre.
+          includedTagsMode: 'OR',
+          'order[followedCount]': 'desc',
+        })}`,
+      transformResponse: (response: RawCollectionResponse<RawManga>) =>
+        response.data.map(mapMangaListItem),
       transformErrorResponse: normalizeError,
     }),
 
@@ -265,6 +283,7 @@ export const {
   useSearchMangaInfiniteQuery,
   useGetLatestChaptersQuery,
   useGetMangaByIdsQuery,
+  useGetRecommendedMangaQuery,
   useGetMangaDetailQuery,
   useGetChapterDatesQuery,
   useGetChapterQuery,

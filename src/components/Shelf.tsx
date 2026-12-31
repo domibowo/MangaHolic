@@ -5,6 +5,8 @@ import Button from './Button';
 
 interface ShelfProps {
   title: string;
+  /** Keterangan kecil di bawah judul. */
+  subtitle?: string;
   /** Tinggi isi rak, supaya grid di bawahnya tidak melompat saat data datang. */
   height: number;
   isLoading: boolean;
@@ -18,6 +20,7 @@ interface ShelfProps {
 /** Satu bagian Browse yang digeser ke samping, dengan state-nya sendiri. */
 export default function Shelf({
   title,
+  subtitle,
   height,
   isLoading,
   isError,
@@ -42,7 +45,12 @@ export default function Shelf({
 
   return (
     <View className="pb-md" testID={testID}>
-      <Text className="px-md pb-xs font-heading text-heading-2 text-ink">{title}</Text>
+      <View className="px-md pb-xs">
+        <Text className="font-heading text-heading-2 text-ink">{title}</Text>
+        {subtitle ? (
+          <Text className="font-sans text-caption text-ink-muted">{subtitle}</Text>
+        ) : null}
+      </View>
       {body ? (
         <View className="items-center justify-center" style={{ height }}>
           {body}
