@@ -1096,6 +1096,9 @@ menunggu ketukan kedua. Splash tetap terang di dark mode.
 
 - Unduhan memakai kualitas penuh (contoh: 17 halaman = 58 MB).
 - Unduhan hanya berjalan selama app terbuka.
+- App tidak mendeteksi koneksi (perlu dependency baru). Selama daftar chapter
+  masih di cache, tombol sebelum/sesudah tetap aktif walau tetangganya belum
+  diunduh; layar gagal muat punya tombol chapter supaya bisa kembali.
 - Dialog sistem Android tetap memakai tema saat app dibuka, kalau pilihan tema
   di app berbeda dari tema HP.
 - Lapisan hangat untuk Android 9 ke bawah hanya dicek lewat test.

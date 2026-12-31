@@ -98,6 +98,31 @@ describe('reading a downloaded chapter', () => {
       expect.objectContaining({ chapterId: 'c1' }),
     );
   });
+
+  // Daftar chapter masih ada di cache, tapi chapter tetangganya tidak bisa dimuat.
+  test('keeps a way back when the next chapter turns out to need a connection', async () => {
+    fakeProxy((url) => {
+      if (url.pathname.endsWith('/aggregate')) {
+        const chapters = Object.fromEntries(
+          ['1', '2'].map((n) => [n, { chapter: n, id: `c${n}`, others: [], count: 1 }]),
+        );
+        return { body: { volumes: { none: { volume: 'none', count: 2, chapters } } } };
+      }
+      return { status: 503, body: { errors: [] } };
+    });
+
+    const { renderer, navigation } = await openSavedChapter('c1', [saved(2)]);
+    await waitFor(() =>
+      expect(screenText(renderer)).toContain("Couldn't load the chapter pages."),
+    );
+
+    expect(screenText(renderer)).toContain('Chapter 1');
+    ReactTestRenderer.act(() => byLabel(renderer, 'Next chapter').props.onPress());
+    expect(navigation.replace).toHaveBeenLastCalledWith(
+      'Reader',
+      expect.objectContaining({ chapterId: 'c2' }),
+    );
+  });
 });
 
 describe('the Downloads list in Library', () => {

@@ -234,6 +234,10 @@ function ReaderContent({ navigation, route }: DetailStackScreenProps<'Reader'>) 
           onPress={() => navigation.goBack()}
           className="mt-sm bg-surface"
         />
+        {/* Tetap bisa kembali: tombol chapter mengganti layar, bukan menumpuk. */}
+        <SafeAreaView edges={['bottom']} className="absolute inset-x-0 bottom-0 items-center py-xs">
+          {chapterNav}
+        </SafeAreaView>
       </View>
     );
   }
