@@ -792,3 +792,67 @@ hitam. Di HP bermode gelap ikonnya putih di atas latar krem.
 
 **Trade-off yang diterima:** bagian paling atas cover jadi agak pudar. Kalau
 dark mode dikerjakan, `dark-content` yang tetap ini perlu diubah.
+
+---
+
+## 029 — Animasi splash "panel manga"
+
+**Tanggal:** 2026-12-31
+**Status:** Diterapkan
+
+**Konteks:** splash berupa logo diam terasa seperti app korporat. Tujuannya
+app terasa bernuansa manga sejak dibuka.
+
+**Urutan (sekitar 2 detik):**
+
+| Waktu (detik) | Gerak |
+|---|---|
+| 0 – 0,6 | tiga panel menghantam masuk ke kotak kuning: atas, kanan, bawah |
+| 0,6 – 1,4 | kotak meletup, garis kecepatan memancar, "Mangaholic" naik |
+| 1,4 – 1,8 | zoom masuk ke panel krem (warnanya sama dengan latar app) |
+| 1,8 – 2,0 | lapisan memudar, Browse terlihat |
+
+**Aturan:**
+
+- Diputar sekali tiap app baru dijalankan, tidak saat kembali dari app lain.
+- Dilewati kalau HP memakai pengaturan "kurangi gerakan".
+- Layar tidak bisa disentuh selama animasi. Browse dimuat di belakangnya.
+- Tidak menunggu data, tanpa suara, tanpa dependency baru.
+
+**Perubahan:**
+
+- Splash native (Android dan iOS) menjadi kotak kuning kosong, tanpa panel
+  dan tanpa tulisan, supaya sambungan ke animasi tidak melompat. Tulisan di
+  launch screen iOS (#024) jadi muncul lewat animasi, juga di Android.
+- `MainActivity` mematikan animasi keluar splash bawaan Android 12+, yang
+  memudarkan ikon dulu sehingga kotaknya berkedip.
+- Jest memakai mock kecil di `__mocks__/react-native-reanimated.js`, karena mock
+  bawaan Reanimated 4.6 gagal dimuat di preset React Native ini.
+- Component baru `src/components/SplashAnimation/` (Reanimated dan
+  react-native-svg, keduanya sudah terpasang), dipasang di `App.tsx` di atas
+  navigator.
+
+**Pendekatan yang dipertimbangkan:**
+
+| Cara | Trade-off | |
+|---|---|---|
+| Lapisan animasi di JavaScript | sama di dua platform; baru bergerak setelah JavaScript siap | dipilih |
+| Animasi di splash native | hanya bisa di Android 12+; launch screen iOS harus diam | ditolak |
+| Lottie | dependency baru dan file animasi yang harus dibuat terpisah | ditolak |
+
+**Trade-off yang diterima:** sekitar 2 detik sebelum layar bisa disentuh.
+Kalau app lambat dibuka, yang terlihat dulu kotak kuning kosong.
+
+**Temuan saat dicek di perangkat:**
+
+- `transformOrigin` berbentuk teks hanya membaca angka bulat (`"80.5px"` jadi
+  `5px`), jadi dipakai bentuk array.
+- Android memudarkan tiap lapisan sendiri, sehingga Browse tampak kekuningan.
+  Dipakai `needsOffscreenAlphaCompositing`.
+- Tepi panel sedikit lunak di ujung zoom, hanya sekejap dan dibiarkan.
+
+**Test:** lapisan hilang setelah selesai, dilewati saat "kurangi gerakan", tidak
+diputar ulang, titik zoom benar, dan memudar sebagai satu gambar. Geraknya
+dicek lewat rekaman layar APK release (emulator Android 16) dan build Release
+(simulator iPhone 17 Pro). Belum dicek: HP fisik, Android 11 ke bawah, dan
+"kurangi gerakan" di iOS.

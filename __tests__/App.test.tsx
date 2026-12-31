@@ -36,3 +36,13 @@ test('keeps dark status bar icons when the phone is in dark mode', async () => {
   expect(renderer.root.findByType(StatusBar).props.barStyle).toBe('dark-content');
   await ReactTestRenderer.act(async () => renderer.unmount());
 });
+
+test('puts the splash animation over the app', async () => {
+  let renderer!: ReactTestRenderer.ReactTestRenderer;
+  await ReactTestRenderer.act(async () => {
+    renderer = ReactTestRenderer.create(<App />);
+  });
+
+  expect(renderer.root.findAllByProps({ testID: 'splash-animation' })).not.toHaveLength(0);
+  await ReactTestRenderer.act(async () => renderer.unmount());
+});
