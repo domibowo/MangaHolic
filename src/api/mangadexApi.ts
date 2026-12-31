@@ -90,6 +90,10 @@ const LATEST_MANGA_COUNT = 12;
 const LATEST_CHAPTERS_FETCHED = 60;
 /** Diambil lebih banyak dari yang tampil, karena yang sudah dikenal dibuang. */
 const RECOMMENDATIONS_FETCHED = 40;
+// MangaDex membatasi sekitar 5 request per detik, jadi pengecekan dibagi
+// kelompok berjeda.
+const CHECKS_PER_BATCH = 5;
+const BATCH_PAUSE_MS = 1000;
 /** MangaDex menolak request dengan `offset + limit` di atas ini. */
 const MANGADEX_MAX_RESULTS = 10000;
 
@@ -142,11 +146,40 @@ export const mangadexApi = createApi({
           'includedTags[]': genreIds,
           // Bawaan MangaDex "AND": harus punya semua genre.
           includedTagsMode: 'OR',
+          'availableTranslatedLanguage[]': ['en'],
           'order[followedCount]': 'desc',
         })}`,
       transformResponse: (response: RawCollectionResponse<RawManga>) =>
         response.data.map(mapMangaListItem),
       transformErrorResponse: normalizeError,
+    }),
+
+    // Kandidat yang benar-benar punya chapter Inggris, urutan tetap, berhenti
+    // begitu dapat `limit`. `availableTranslatedLanguage` saja tidak cukup:
+    // judul yang chapternya diturunkan (mis. One-Punch Man) masih menandai "en".
+    getMangaWithEnglishChapters: builder.query<string[], { mangaIds: string[]; limit: number }>({
+      queryFn: async ({ mangaIds, limit }, _api, _extraOptions, baseQuery) => {
+        const readable: string[] = [];
+        for (let i = 0; i < mangaIds.length && readable.length < limit; i += CHECKS_PER_BATCH) {
+          if (i > 0) {
+            await new Promise<void>((resolve) => setTimeout(resolve, BATCH_PAUSE_MS));
+          }
+          const batch = mangaIds.slice(i, i + CHECKS_PER_BATCH);
+          const results = await Promise.all(
+            batch.map(async (mangaId) => {
+              const { data, error } = await baseQuery(
+                `/manga/${mangaId}/aggregate${buildMangaDexQuery({ 'translatedLanguage[]': ['en'] })}`,
+              );
+              // Gagal dicek = tetap ditampilkan, supaya rak tidak hilang hanya
+              // karena jaringan atau kena batas request.
+              const volumes = (data as { volumes?: object } | undefined)?.volumes;
+              return error || Object.keys(volumes ?? {}).length > 0 ? mangaId : null;
+            }),
+          );
+          readable.push(...results.filter((id): id is string => id !== null));
+        }
+        return { data: readable.slice(0, limit) };
+      },
     }),
 
     getLatestChapters: builder.query<LatestChapter[], void>({
@@ -284,6 +317,7 @@ export const {
   useGetLatestChaptersQuery,
   useGetMangaByIdsQuery,
   useGetRecommendedMangaQuery,
+  useGetMangaWithEnglishChaptersQuery,
   useGetMangaDetailQuery,
   useGetChapterDatesQuery,
   useGetChapterQuery,

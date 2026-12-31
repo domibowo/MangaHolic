@@ -1023,3 +1023,15 @@ tebakan awal. Riwayat hilang kalau app dihapus.
 Reader, dan isi kedua rak. Dicek juga dengan membaca chapter sungguhan di
 simulator iPhone 17 Pro dan emulator Android 16. Belum dicek di perangkat: HP
 fisik, unpreferred setelah 7 hari (hanya lewat test), dan chapter WebView.
+
+**Tambahan 31 Desember 2026: For you hanya menyarankan yang bisa dibaca.**
+Sebagian judul masih ditandai punya terjemahan Inggris padahal daftar chapternya
+kosong karena diturunkan (dari 40 kandidat yang dicek: One-Punch Man, Sousou no
+Frieren, dan Kaette Kudasai! Akutsu-san). `availableTranslatedLanguage` dan
+`hasAvailableChapters` tidak menyaringnya, jadi `mangadexApi` mengecek
+`/manga/{id}/aggregate` tiap kandidat: lima sekaligus, jeda 1 detik, berhenti
+begitu rak terisi 10.
+
+Harganya: biasanya 10–15 request tambahan, dan For you muncul sedikit lebih
+lambat. Kalau pengecekan sebuah judul gagal, judul itu tetap ditampilkan. Rak
+"Most popular" dan "All manga" tidak dicek.

@@ -60,6 +60,7 @@ export default function BrowseScreen({ navigation }: BrowseStackScreenProps<'Bro
   const openManga = (mangaId: string) => navigation.navigate('MangaDetail', { mangaId });
   const { continueReading, forYou, refresh: refreshShelves } = useReadingShelves(
     topManga.map((manga) => manga.id),
+    popular.isLoading,
   );
 
   const results = useMangaSearch({
