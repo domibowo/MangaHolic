@@ -775,3 +775,20 @@ akun Apple, jadi dipakai nama pemilik repo sebagai awalan.
 **Trade-off yang diterima:** berbeda dari `applicationId` Android
 (`com.mangaholic`), yang tidak diubah. Instalasi iOS lama dianggap aplikasi
 lain, sehingga library yang tersimpan di sana tidak ikut pindah.
+
+---
+
+## 028 — Ikon status bar: gelap di app, terang di Reader
+
+**Tanggal:** 2026-12-31
+**Status:** Diterapkan
+
+**Konteks:** ikon status bar hilang di atas cover gelap dan di Reader yang
+hitam. Di HP bermode gelap ikonnya putih di atas latar krem.
+
+**Keputusan:** app selalu `dark-content` (belum ada dark mode), Reader
+`light-content`. Di halaman manga, gradasi putih di belakang status bar lewat
+`backgroundImage` bawaan React Native, tanpa dependency gradient.
+
+**Trade-off yang diterima:** bagian paling atas cover jadi agak pudar. Kalau
+dark mode dikerjakan, `dark-content` yang tetap ini perlu diubah.

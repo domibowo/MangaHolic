@@ -30,6 +30,12 @@ import { formatReleaseDate } from '../../utils/time';
 
 const HERO_HEIGHT = 320;
 const COMPACT_BAR_HEIGHT = 56;
+// Jarak di bawah chapter terakhir, di luar inset bawah perangkat.
+const LIST_END_SPACE = 32;
+// Alas terang di belakang status bar: ikonnya gelap, cover bisa gelap juga.
+const STATUS_BAR_FADE =
+  'linear-gradient(to bottom, rgba(255,255,255,0.9), rgba(255,255,255,0.65) 60%, rgba(255,255,255,0))';
+const STATUS_BAR_FADE_TAIL = 16;
 const CHIP_TONES: ChipTone[] = ['teal', 'coral', 'rose', 'sky'];
 
 export default function MangaDetailScreen({
@@ -63,13 +69,17 @@ export default function MangaDetailScreen({
   const newestFirst = useMemo(() => flattenChapters(volumes ?? []), [volumes]);
   const lastRead = useSelector((state: RootState) => state.library.lastRead?.[mangaId]);
   const lastReadLabel = lastRead && findChapter(newestFirst, lastRead.chapterId)?.label;
+  // Penulis yang juga menggambar cukup disebut sekali.
+  const creators = manga
+    ? [...new Set([...manga.authors, ...manga.artists].map((person) => person.name))].join(', ')
+    : '';
   const chapters = useMemo(
     () => (isOldestFirst ? [...newestFirst].reverse() : newestFirst),
     [isOldestFirst, newestFirst],
   );
 
   const scrollY = useRef(new Animated.Value(0)).current;
-  const { top: insetTop } = useSafeAreaInsets();
+  const { top: insetTop, bottom: insetBottom } = useSafeAreaInsets();
   // Header muncul sekaligus (tanpa fade) saat sisa cover sudah setinggi header.
   // Fade sejak awal scroll membuat cover tembus di belakang judul.
   const compactBarStart = HERO_HEIGHT - insetTop - COMPACT_BAR_HEIGHT;
@@ -112,7 +122,7 @@ export default function MangaDetailScreen({
           useNativeDriver: false,
         })}
         scrollEventThrottle={16}
-        contentContainerClassName="pb-xl"
+        contentContainerStyle={{ paddingBottom: insetBottom + LIST_END_SPACE }}
         ListHeaderComponent={
           <View>
             <View style={{ height: HERO_HEIGHT }} className="bg-surface-soft">
@@ -139,10 +149,8 @@ export default function MangaDetailScreen({
                     <Badge label={manga.status} variant={manga.status} />
                   </View>
 
-                  {manga.authors.length > 0 || manga.artists.length > 0 ? (
-                    <Text className="mt-xxs font-sans text-body-sm text-ink-muted">
-                      {[...manga.authors, ...manga.artists].map((person) => person.name).join(', ')}
-                    </Text>
+                  {creators ? (
+                    <Text className="mt-xxs font-sans text-body-sm text-ink-muted">{creators}</Text>
                   ) : null}
 
                   {manga.tags.length > 0 ? (
@@ -219,6 +227,13 @@ export default function MangaDetailScreen({
             ) : null}
           </Pressable>
         )}
+      />
+
+      <View
+        testID="status-bar-fade"
+        pointerEvents="none"
+        className="absolute left-0 right-0 top-0"
+        style={{ height: insetTop + STATUS_BAR_FADE_TAIL, backgroundImage: STATUS_BAR_FADE }}
       />
 
       <Animated.View

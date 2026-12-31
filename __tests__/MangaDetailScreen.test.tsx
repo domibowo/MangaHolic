@@ -74,7 +74,12 @@ function detailReply(url: URL, dates: FeedDates | 'fail') {
           status: 'ongoing',
           tags: [],
         },
-        relationships: [{ id: 'a1', type: 'cover_art', attributes: { fileName: 'cover.jpg' } }],
+        relationships: [
+          { id: 'a1', type: 'cover_art', attributes: { fileName: 'cover.jpg' } },
+          { id: 'p1', type: 'author', attributes: { name: 'Tsuchii' } },
+          { id: 'p1', type: 'artist', attributes: { name: 'Tsuchii' } },
+          { id: 'p2', type: 'artist', attributes: { name: 'Zale' } },
+        ],
       },
     },
   };
@@ -85,6 +90,7 @@ async function renderDetail(
   lastRead?: Record<string, { chapterId: string; page: number }>,
   navigation = { navigate: jest.fn(), goBack: jest.fn() },
   dates: FeedDates | 'fail' = {},
+  insetBottom = 0,
 ) {
   const requests = fakeProxy((url) => detailReply(url, dates));
   const props: any = {
@@ -95,7 +101,7 @@ async function renderDetail(
     <SafeAreaProvider
       initialMetrics={{
         frame: { x: 0, y: 0, width: 402, height: 874 },
-        insets: { top: insetTop, bottom: 0, left: 0, right: 0 },
+        insets: { top: insetTop, bottom: insetBottom, left: 0, right: 0 },
       }}>
       <MangaDetailScreen {...props} />
     </SafeAreaProvider>,
@@ -360,4 +366,35 @@ test('formats the description and opens its links in the browser', async () => {
   });
 
   expect(openURL).toHaveBeenCalledWith('https://example.com/p');
+});
+
+// Tab bar disembunyikan di sini, jadi layar ini sendiri yang harus menjauhkan
+// chapter terakhir dari home indicator / gesture bar.
+test.each([
+  ['home indicator iOS', 34],
+  ['gesture bar Android', 24],
+])('leaves room below the last chapter (%s)', async (_, insetBottom) => {
+  const renderer = await renderDetail(62, undefined, undefined, {}, insetBottom);
+
+  const list = renderer.root.findByType(FlatList);
+  const style = StyleSheet.flatten(list.props.contentContainerStyle);
+  expect(style?.paddingBottom).toBe(insetBottom + 32);
+});
+
+test('lists a person who both wrote and drew the manga once', async () => {
+  const renderer = await renderDetail(62);
+
+  await waitFor(() => expect(screenText(renderer)).toContain('Tsuchii, Zale'));
+  expect(screenText(renderer)).not.toContain('Tsuchii, Tsuchii');
+});
+
+// Ikon status bar gelap; di atas cover yang gelap perlu alas terang.
+test('puts a light fade behind the status bar, over the cover', async () => {
+  const renderer = await renderDetail(62);
+
+  const fade = renderer.root.find(
+    (node) => typeof node.type === 'string' && node.props.testID === 'status-bar-fade',
+  );
+  expect(StyleSheet.flatten(fade.props.style).height).toBeGreaterThanOrEqual(62);
+  expect(fade.props.pointerEvents).toBe('none');
 });

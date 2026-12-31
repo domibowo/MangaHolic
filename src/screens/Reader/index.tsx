@@ -36,7 +36,7 @@ function creditLabel(scanlationGroups: string[]) {
     : 'via MangaDex';
 }
 
-export default function ReaderScreen({ navigation, route }: DetailStackScreenProps<'Reader'>) {
+function ReaderContent({ navigation, route }: DetailStackScreenProps<'Reader'>) {
   const { mangaId, chapterId } = route.params;
   const { width, height } = useWindowDimensions();
   const dispatch = useDispatch();
@@ -277,5 +277,15 @@ export default function ReaderScreen({ navigation, route }: DetailStackScreenPro
         </SafeAreaView>
       ) : null}
     </View>
+  );
+}
+
+export default function ReaderScreen(props: DetailStackScreenProps<'Reader'>) {
+  return (
+    <>
+      {/* Semua tampilan Reader berlatar hitam, jadi ikon status barnya terang. */}
+      <StatusBar barStyle="light-content" />
+      <ReaderContent {...props} />
+    </>
   );
 }
