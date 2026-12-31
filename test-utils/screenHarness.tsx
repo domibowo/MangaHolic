@@ -1,10 +1,14 @@
 import { configureStore } from '@reduxjs/toolkit';
 import type { ReactElement } from 'react';
 import ReactTestRenderer from 'react-test-renderer';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Provider } from 'react-redux';
 
 import { mangadexApi } from '../src/api/mangadexApi';
+import { activeDownloadsReducer, downloadsReducer } from '../src/store/downloadsSlice';
 import libraryReducer from '../src/store/librarySlice';
+import settingsReducer from '../src/store/settingsSlice';
+import type { DownloadedChapter } from '../src/types/manga';
 import type { ReadingHistory } from '../src/utils/readingStatus';
 
 const mounted: Array<{
@@ -44,12 +48,22 @@ export function createTestStore(
   bookmarkedMangaIds: string[] = [],
   lastRead?: Record<string, { chapterId: string; page: number }>,
   history?: Record<string, ReadingHistory>,
+  downloads: DownloadedChapter[] = [],
 ) {
   return configureStore({
-    reducer: { library: libraryReducer, [mangadexApi.reducerPath]: mangadexApi.reducer },
+    reducer: {
+      library: libraryReducer,
+      settings: settingsReducer,
+      downloads: downloadsReducer,
+      activeDownloads: activeDownloadsReducer,
+      [mangadexApi.reducerPath]: mangadexApi.reducer,
+    },
     // Tanpa `lastRead` = bentuk data yang sudah tersimpan di HP versi lama.
     preloadedState: {
       library: { bookmarkedMangaIds, ...(lastRead && { lastRead }), ...(history && { history }) },
+      downloads: {
+        chapters: Object.fromEntries(downloads.map((chapter) => [chapter.chapterId, chapter])),
+      },
     },
     middleware: (getDefault) => getDefault().concat(mangadexApi.middleware),
   });
@@ -61,7 +75,12 @@ export async function renderWithStore(
 ) {
   let renderer!: ReactTestRenderer.ReactTestRenderer;
   await ReactTestRenderer.act(async () => {
-    renderer = ReactTestRenderer.create(<Provider store={store}>{element}</Provider>);
+    renderer = ReactTestRenderer.create(
+      // Sama seperti di App: gestur butuh root ini.
+      <GestureHandlerRootView>
+        <Provider store={store}>{element}</Provider>
+      </GestureHandlerRootView>,
+    );
   });
   mounted.push({ renderer, store });
   return renderer;

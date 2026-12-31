@@ -25,6 +25,7 @@ const STATUS_LABEL: Record<MangaListItem['status'], string> = {
 export default function MangaCard({ manga, onPress }: MangaCardProps) {
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onPress}
       className="flex-1 overflow-hidden rounded-md border border-hairline bg-surface active:opacity-80">
       <View className="aspect-[2/3] w-full bg-surface-soft">

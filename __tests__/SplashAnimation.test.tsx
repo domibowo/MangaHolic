@@ -10,10 +10,10 @@ import processTransformOrigin from 'react-native/Libraries/StyleSheet/processTra
 
 import SplashAnimation from '../src/components/SplashAnimation';
 
-async function renderSplash() {
+async function renderSplash(onDone = jest.fn()) {
   let renderer!: ReactTestRenderer.ReactTestRenderer;
   await act(async () => {
-    renderer = ReactTestRenderer.create(<SplashAnimation />);
+    renderer = ReactTestRenderer.create(<SplashAnimation onDone={onDone} />);
   });
   return renderer;
 }
@@ -43,9 +43,11 @@ afterEach(() => {
 test('skips the animation when the phone asks for less motion', async () => {
   jest.spyOn(Reanimated, 'useReducedMotion').mockReturnValue(true);
 
-  const renderer = await renderSplash();
+  const onDone = jest.fn();
+  const renderer = await renderSplash(onDone);
 
   expect(renderer.toJSON()).toBeNull();
+  expect(onDone).toHaveBeenCalled();
 });
 
 // Dibaca dengan parser React Native: teks berdesimal ("80.5px") salah dibaca.
@@ -76,7 +78,8 @@ test('fades out as one picture', async () => {
 
 // Satu test berurutan: "sudah diputar" diingat selama proses app hidup.
 test('covers the screen, then removes itself and does not play again', async () => {
-  const renderer = await renderSplash();
+  const onDone = jest.fn();
+  const renderer = await renderSplash(onDone);
 
   await layOut(renderer);
   await wait(1000);
@@ -84,8 +87,10 @@ test('covers the screen, then removes itself and does not play again', async () 
   await layOut(renderer);
   await wait(1000);
   expect(overlay(renderer)).toBeDefined();
+  expect(onDone).not.toHaveBeenCalled();
 
   await wait(50);
+  expect(onDone).toHaveBeenCalled();
   expect(renderer.toJSON()).toBeNull();
 
   const again = await renderSplash();

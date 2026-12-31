@@ -5,6 +5,7 @@ import type { ReactElement } from 'react';
 import Button from './Button';
 import MangaCard from './MangaCard';
 import ScrollTopButton from './ScrollTopButton';
+import { useTheme } from '../hooks/theme';
 import type { MangaListItem } from '../types/manga';
 
 const GRID_COLUMNS = 2;
@@ -79,6 +80,7 @@ export default function MangaGrid({
   onRefresh,
   isRefreshing = false,
 }: MangaGridProps) {
+  const colors = useTheme();
   const listRef = useRef<FlatList<ListEntry>>(null);
 
   const [headerHeight, setHeaderHeight] = useState(0);
@@ -125,7 +127,7 @@ export default function MangaGrid({
       case 'loading':
         return (
           <View className="items-center py-xxl">
-            <ActivityIndicator color="#211f1c" />
+            <ActivityIndicator color={colors.ink} />
           </View>
         );
 
@@ -164,7 +166,7 @@ export default function MangaGrid({
   if (isLoadingMore) {
     footer = (
       <View className="items-center py-md">
-        <ActivityIndicator color="#211f1c" />
+        <ActivityIndicator color={colors.ink} />
       </View>
     );
   } else if (hasLoadMoreError) {
@@ -188,8 +190,9 @@ export default function MangaGrid({
             <RefreshControl
               refreshing={isRefreshing}
               onRefresh={onRefresh}
-              tintColor="#211f1c"
-              colors={['#211f1c']}
+              tintColor={colors.ink}
+              colors={[colors.ink]}
+              progressBackgroundColor={colors.surface}
             />
           )
         }

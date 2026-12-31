@@ -1,6 +1,7 @@
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import type { ReactNode } from 'react';
 
+import { useTheme } from '../hooks/theme';
 import Button from './Button';
 
 interface ShelfProps {
@@ -29,9 +30,10 @@ export default function Shelf({
   testID,
   children,
 }: ShelfProps) {
+  const colors = useTheme();
   let body: ReactNode;
   if (isLoading) {
-    body = <ActivityIndicator color="#211f1c" />;
+    body = <ActivityIndicator color={colors.ink} />;
   } else if (isError) {
     body = (
       <>

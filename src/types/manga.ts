@@ -69,3 +69,17 @@ export interface ChapterPages {
   /** URL halaman data-saver (kompresi lebih tinggi), untuk mode hemat data. */
   pageUrlsDataSaver: string[];
 }
+
+/** Chapter yang halamannya tersimpan di HP, cukup untuk dibaca tanpa internet. */
+export interface DownloadedChapter {
+  chapterId: string;
+  mangaId: string;
+  mangaTitle: string;
+  chapterLabel: string;
+  /** Untuk urutan chapter sebelum/sesudah saat daftar chapter tidak bisa dimuat. */
+  chapterNumber: number;
+  scanlationGroups: string[];
+  /** Path relatif terhadap folder dokumen app, urut halaman. */
+  files: string[];
+  bytes: number;
+}

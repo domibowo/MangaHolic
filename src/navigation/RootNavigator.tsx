@@ -1,9 +1,14 @@
-import { getFocusedRouteNameFromRoute, NavigationContainer } from '@react-navigation/native';
+import {
+  DefaultTheme,
+  getFocusedRouteNameFromRoute,
+  NavigationContainer,
+} from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Compass, Search, BookMarked } from 'lucide-react-native';
 import type { RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useTheme } from '../hooks/theme';
 import BrowseNavigator from './BrowseNavigator';
 import SearchNavigator from './SearchNavigator';
 import LibraryNavigator from './LibraryNavigator';
@@ -29,6 +34,19 @@ function LibraryTabIcon({ color, size }: { color: string; size: number }) {
 
 export default function RootNavigator() {
   const insets = useSafeAreaInsets();
+  const colors = useTheme();
+  // Latar bawaan navigator, supaya tidak berkedip terang saat pindah layar.
+  const navigationTheme = {
+    ...DefaultTheme,
+    colors: {
+      ...DefaultTheme.colors,
+      primary: colors.ink,
+      background: colors.canvas,
+      card: colors.surface,
+      text: colors.ink,
+      border: colors.hairline,
+    },
+  };
 
   // MangaDetail & Reader full-screen — tab bar disembunyikan saat di situ
   // (lihat DESIGN.md § Navigasi). Height dihitung eksplisit
@@ -40,20 +58,20 @@ export default function RootNavigator() {
     const hiddenOn: string[] = ['MangaDetail', 'Reader'];
     return {
       display: focusedRoute && hiddenOn.includes(focusedRoute) ? ('none' as const) : ('flex' as const),
-      backgroundColor: '#ffffff',
-      borderTopColor: '#e4e0d9',
+      backgroundColor: colors.surface,
+      borderTopColor: colors.hairline,
       height: TAB_BAR_CONTENT_HEIGHT + insets.bottom,
       paddingBottom: insets.bottom,
     };
   }
 
   return (
-    <NavigationContainer>
+    <NavigationContainer theme={navigationTheme}>
       <Tab.Navigator
         screenOptions={{
           headerShown: false,
-          tabBarActiveTintColor: '#211f1c',
-          tabBarInactiveTintColor: '#b3aca0',
+          tabBarActiveTintColor: colors.ink,
+          tabBarInactiveTintColor: colors['ink-faint'],
         }}>
         <Tab.Screen
           name="BrowseTab"
