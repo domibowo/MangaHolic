@@ -545,6 +545,8 @@ Ch. 155 (halaman gambar).
       emulator Android 16; unpreferred setelah 7 hari hanya lewat test.
 - [x] CI GitHub Actions: lint, tsc, dan test di setiap pull request dan push ke
       `main` (`.github/workflows/ci.yml`).
+- [x] LICENSE (MIT) di repo app dan proxy.
+- [x] Demo GIF di README, direkam dari build Release di simulator iPhone 17.
 - [ ] Review aksesibilitas dasar (kontras warna, ukuran tap target)
 - [ ] Deteksi/pesan khusus untuk chapter berbayar yang masa gratisnya
       habis — `externalUrl` kosong tapi halaman dari `/at-home/server`

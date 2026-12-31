@@ -9,6 +9,10 @@ workflow) and TypeScript on top of the [MangaDex API](https://api.mangadex.org/d
 |---|---|---|---|---|
 | <img src="docs/screenshots/browse.png" width="200" alt="Browse screen with continue reading, new chapters and for you sections"> | <img src="docs/screenshots/search.png" width="200" alt="Search results for Frieren"> | <img src="docs/screenshots/detail.png" width="200" alt="Manga detail screen"> | <img src="docs/screenshots/chapters.png" width="200" alt="Formatted description with links, a continue button and the chapter list with upload dates"> | <img src="docs/screenshots/library.png" width="200" alt="Library with bookmarked manga"> |
 
+## Demo
+
+<img src="docs/demo.gif" width="300" alt="The app opening, scrolling Browse, returning to the top, opening a manga and searching for Frieren">
+
 ## Features
 
 - **Browse** in three sections: the latest English chapters, the ten most
@@ -168,3 +172,10 @@ Manga data, covers and pages come from [MangaDex](https://mangadex.org) and the
 scanlation groups that upload there. All manga and artwork belong to their
 respective authors and publishers, including what appears in the screenshots.
 This is a non-commercial portfolio project, not affiliated with MangaDex.
+
+## License
+
+The code is released under the [MIT License](./LICENSE). The license does not
+cover the manga covers in the screenshots, which belong to their owners, or the
+bundled Fraunces and Inter fonts, which are under the
+[SIL Open Font License](https://openfontlicense.org).
