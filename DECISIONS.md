@@ -758,3 +758,20 @@ luar repo.
 **Trade-off yang diterima:** tanpa `keystore.properties` build tetap jalan
 dengan kunci debug, tanpa peringatan, supaya repo yang baru di-clone tidak
 gagal build. Cek dengan `./gradlew :app:signingReport` sebelum membagikan APK.
+
+---
+
+## 027 — Bundle ID iOS `com.domibowo.mangaholic`
+
+**Tanggal:** 2026-12-31
+**Status:** Diterapkan
+
+**Konteks:** Bundle ID iOS masih bawaan template
+(`org.reactjs.native.example.*`).
+
+**Keputusan:** `com.domibowo.mangaholic`. Bundle ID harus unik di seluruh
+akun Apple, jadi dipakai nama pemilik repo sebagai awalan.
+
+**Trade-off yang diterima:** berbeda dari `applicationId` Android
+(`com.mangaholic`), yang tidak diubah. Instalasi iOS lama dianggap aplikasi
+lain, sehingga library yang tersimpan di sana tidak ikut pindah.
