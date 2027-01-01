@@ -24,10 +24,15 @@ import Button from '../../components/Button';
 import ChapterNav from '../../components/ChapterNav';
 import ReaderPage from '../../components/ReaderPage';
 import ReadingTint from '../../components/ReadingTint';
+import TintSlider from '../../components/TintSlider';
 import type { DetailStackScreenProps, ReaderMode } from '../../navigation/types';
 import type { RootState } from '../../store';
 import { recordReading, saveReadingPosition } from '../../store/librarySlice';
-import { toggleReadingTint } from '../../store/settingsSlice';
+import {
+  DEFAULT_TINT_STRENGTH,
+  setReadingTintStrength,
+  toggleReadingTint,
+} from '../../store/settingsSlice';
 import { adjacentChapters, flattenChapters } from '../../utils/chapters';
 import { isSameSite } from '../../utils/isSameSite';
 
@@ -45,6 +50,9 @@ function ReaderContent({ navigation, route }: DetailStackScreenProps<'Reader'>) 
   const dispatch = useDispatch();
   const lastRead = useSelector((state: RootState) => state.library.lastRead?.[mangaId]);
   const isTinted = useSelector((state: RootState) => Boolean(state.settings.readingTint));
+  const tintStrength = useSelector(
+    (state: RootState) => state.settings.readingTintStrength ?? DEFAULT_TINT_STRENGTH,
+  );
 
   const [chromeVisible, setChromeVisible] = useState(true);
   const [mode, setMode] = useState<ReaderMode>(route.params.mode ?? 'paged');
@@ -296,7 +304,7 @@ function ReaderContent({ navigation, route }: DetailStackScreenProps<'Reader'>) 
       />
 
       {/* Di bawah toolbar, supaya tombol-tombolnya tidak ikut diwarnai. */}
-      {isTinted ? <ReadingTint /> : null}
+      {isTinted ? <ReadingTint strength={tintStrength} /> : null}
 
       {chromeVisible ? (
         // SafeAreaView, bukan padding tetap: tinggi notch/Dynamic Island beda
@@ -361,6 +369,12 @@ function ReaderContent({ navigation, route }: DetailStackScreenProps<'Reader'>) 
           edges={['bottom']}
           pointerEvents="box-none"
           className="absolute inset-x-0 bottom-0 items-center px-md">
+          {isTinted ? (
+            <TintSlider
+              value={tintStrength}
+              onChange={(value) => dispatch(setReadingTintStrength(value))}
+            />
+          ) : null}
           {chapterNav}
           <View pointerEvents="none" className="my-xs rounded-full bg-black/60 px-md py-xxs">
             <Text className="text-center font-sans text-caption text-on-dark" numberOfLines={2}>

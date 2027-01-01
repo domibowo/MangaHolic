@@ -102,6 +102,67 @@ describe('warm reading mode', () => {
   });
 });
 
+describe('warm reading strength', () => {
+  const slider = (renderer: ReactTestRenderer.ReactTestRenderer) =>
+    renderer.root.findAll(
+      (node) =>
+        node.props.accessibilityLabel === 'Warmth' &&
+        typeof node.props.onValueChange === 'function',
+    )[0];
+  const tintColor = (renderer: ReactTestRenderer.ReactTestRenderer) =>
+    StyleSheet.flatten(tints(renderer)[0].props.style).backgroundColor;
+  const press = (renderer: ReactTestRenderer.ReactTestRenderer) =>
+    ReactTestRenderer.act(() => byLabel(renderer, 'Warm reading mode').props.onPress());
+  const slideTo = (renderer: ReactTestRenderer.ReactTestRenderer, value: number) =>
+    ReactTestRenderer.act(() => slider(renderer).props.onValueChange(value));
+
+  test('offers a slider only while warm mode is on, starting at the usual tint', async () => {
+    hostedChapter();
+    const { renderer } = await openReader();
+    expect(slider(renderer)).toBeUndefined();
+
+    press(renderer);
+
+    expect(slider(renderer).props.value).toBe(0.5);
+    expect(tintColor(renderer)).toBe('rgb(244, 220, 180)');
+  });
+
+  test('makes the tint weaker or stronger and remembers it', async () => {
+    hostedChapter();
+    const { renderer, store } = await openReader();
+    press(renderer);
+
+    slideTo(renderer, 1);
+    expect(tintColor(renderer)).toBe('rgb(233, 185, 105)');
+    slideTo(renderer, 0.2);
+    expect(tintColor(renderer)).toBe('rgb(251, 241, 225)');
+    expect(store.getState().settings.readingTintStrength).toBe(0.2);
+
+    press(renderer);
+    press(renderer);
+    expect(tintColor(renderer)).toBe('rgb(251, 241, 225)');
+    expect(slider(renderer).props.value).toBe(0.2);
+  });
+
+  test('scales the see-through layer on Android 9 and older too', async () => {
+    const original = { os: Platform.OS, version: Platform.Version };
+    Object.defineProperty(Platform, 'OS', { configurable: true, get: () => 'android' });
+    Object.defineProperty(Platform, 'Version', { configurable: true, get: () => 28 });
+    try {
+      hostedChapter();
+      const { renderer } = await openReader();
+      press(renderer);
+      expect(tintColor(renderer)).toBe('rgba(214, 137, 16, 0.16)');
+
+      slideTo(renderer, 1);
+      expect(tintColor(renderer)).toBe('rgba(214, 137, 16, 0.32)');
+    } finally {
+      Object.defineProperty(Platform, 'OS', { configurable: true, get: () => original.os });
+      Object.defineProperty(Platform, 'Version', { configurable: true, get: () => original.version });
+    }
+  });
+});
+
 describe('page zoom', () => {
   const canSwipe = (renderer: ReactTestRenderer.ReactTestRenderer) =>
     renderer.root.findByType(FlatList).props.scrollEnabled;

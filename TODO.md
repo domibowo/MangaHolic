@@ -533,6 +533,8 @@ Ch. 155 (halaman gambar).
       Android 16. Cubit di Android belum dicek.
 - [ ] Zoom di mode gulir
 - [x] Mode baca hangat di Reader. Dicek di iOS dan Android.
+- [x] Slider kekuatan mode baca hangat. Dicek di simulator iPhone 17 dan emulator
+      Android 16.
 - [ ] Lapor hasil muat gambar ke MangaDex@Home (diminta dokumentasi API
       MangaDex). Ditunda: server laporannya membalas 522 pada 31 Desember 2026
       ([DECISIONS.md #030](./DECISIONS.md)).

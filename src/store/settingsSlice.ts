@@ -7,7 +7,11 @@ interface SettingsState {
   theme: ThemePreference;
   /** Mode baca hangat di Reader. Opsional: data tersimpan lama belum punya ini. */
   readingTint?: boolean;
+  /** Kekuatan rona hangat, 0.1–1. Kosong = `DEFAULT_TINT_STRENGTH`. */
+  readingTintStrength?: number;
 }
+
+export const DEFAULT_TINT_STRENGTH = 0.5;
 
 const initialState: SettingsState = {
   theme: 'system',
@@ -23,8 +27,11 @@ const settingsSlice = createSlice({
     toggleReadingTint(state) {
       state.readingTint = !state.readingTint;
     },
+    setReadingTintStrength(state, action: PayloadAction<number>) {
+      state.readingTintStrength = action.payload;
+    },
   },
 });
 
-export const { setTheme, toggleReadingTint } = settingsSlice.actions;
+export const { setTheme, toggleReadingTint, setReadingTintStrength } = settingsSlice.actions;
 export default settingsSlice.reducer;

@@ -1054,6 +1054,11 @@ di `src/utils/palette.ts`.
 halaman (`mixBlendMode: 'multiply'`: putih jadi krem, hitam tetap hitam).
 Android 9 ke bawah memakai lapisan transparan biasa. Pilihannya disimpan.
 
+Kekuatannya diatur dengan slider "Warmth" yang muncul selama mode menyala
+(dependency `@react-native-community/slider`). Posisi tengah sama dengan rona
+semula. Alternatif tiga tingkat tetap tanpa dependency ditolak karena kurang
+halus.
+
 **Zoom.** Cubit 1–4×, geser saat diperbesar, ketuk dua kali 2,5×. Geser
 halaman berhenti selama diperbesar. Versi pertama hanya mode per halaman.
 `react-native-gesture-handler` dan `reanimated` sudah terpasang.

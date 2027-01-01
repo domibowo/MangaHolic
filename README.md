@@ -27,7 +27,8 @@ workflow) and TypeScript on top of the [MangaDex API](https://api.mangadex.org/d
   only published on an official external site open in an in-app WebView.
   The Reader credits the scanlation group and MangaDex.
 - **Zoom** in page-by-page mode: pinch, double tap, and drag while zoomed.
-- **Warm reading mode** that turns white pages cream to ease eye strain.
+- **Warm reading mode** that turns white pages cream to ease eye strain, with a
+  slider to make it weaker or stronger.
 - **Offline reading.** Download chapters one by one; they are listed in the
   Library and open without a connection.
 - **Dark mode** that follows the phone, with a System / Light / Dark choice.
@@ -51,6 +52,7 @@ workflow) and TypeScript on top of the [MangaDex API](https://api.mangadex.org/d
 | Styling | NativeWind (Tailwind), lucide icons |
 | Gestures | react-native-gesture-handler, Reanimated |
 | Downloaded pages | @dr.pogodin/react-native-fs |
+| Warmth slider | @react-native-community/slider |
 | Proxy | Cloudflare Worker ([mangadex-proxy](https://github.com/domibowo/mangadex-proxy)) |
 | Tests | Jest, react-test-renderer |
 
