@@ -10,6 +10,7 @@ import {
   type GestureResponderEvent,
 } from 'react-native';
 
+import { useTheme } from '../hooks/theme';
 import Button from './Button';
 
 const TRIGGER_HEIGHT = 36;
@@ -53,6 +54,7 @@ export default function FilterDropdown({
   multiple = false,
   onApply,
 }: FilterDropdownProps) {
+  const colors = useTheme();
   const { height: windowHeight } = useWindowDimensions();
   const [isOpen, setIsOpen] = useState(false);
   const [draft, setDraft] = useState<string[]>([]);
@@ -100,6 +102,8 @@ export default function FilterDropdown({
           accessibilityRole="button"
           accessibilityLabel={accessibilityLabel}
           accessibilityState={{ expanded: isOpen }}
+          // Tingginya 36; dengan ini area sentuhnya 44.
+          hitSlop={{ top: 4, bottom: 4 }}
           // Tanpa ini `locationY` bisa relatif ke teks/ikon di dalam tombol.
           pointerEvents="box-only"
           style={{ height: TRIGGER_HEIGHT }}
@@ -110,7 +114,7 @@ export default function FilterDropdown({
             className={`font-sans-medium text-body-sm ${isActive ? 'text-ink-on-yellow' : 'text-ink'}`}>
             {label}
           </Text>
-          <ChevronDown size={16} color="#211f1c" />
+          <ChevronDown size={16} color={isActive ? '#211f1c' : colors.ink} />
         </Pressable>
       </View>
 
@@ -125,7 +129,7 @@ export default function FilterDropdown({
           <Pressable
             onPress={close}
             accessibilityLabel={closeLabel}
-            className="absolute inset-0 bg-ink/30"
+            className="absolute inset-0 bg-black/30"
           />
           {/* Membuka ke atas tidak perlu tahu tinggi panel: pembungkusnya
               setinggi jarak ke tombol, panel menempel ke dasarnya. */}
@@ -154,7 +158,7 @@ export default function FilterDropdown({
                       accessibilityLabel={option.label}
                       accessibilityState={{ checked }}
                       className={`h-[44px] flex-row items-center gap-xs px-xs active:opacity-60 ${itemWidth}`}>
-                      <Icon size={20} color={checked ? '#211f1c' : '#847d72'} />
+                      <Icon size={20} color={checked ? colors.ink : colors['ink-muted']} />
                       <Text className="shrink font-sans text-body-md text-ink" numberOfLines={1}>
                         {option.label}
                       </Text>

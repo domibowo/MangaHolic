@@ -793,6 +793,8 @@ hitam. Di HP bermode gelap ikonnya putih di atas latar krem.
 **Trade-off yang diterima:** bagian paling atas cover jadi agak pudar. Kalau
 dark mode dikerjakan, `dark-content` yang tetap ini perlu diubah.
 
+**Diubah oleh #032:** ikon di app sekarang mengikuti tema.
+
 ---
 
 ## 029 — Animasi splash "panel manga"
@@ -1035,3 +1037,80 @@ begitu rak terisi 10.
 Harganya: biasanya 10–15 request tambahan, dan For you muncul sedikit lebih
 lambat. Kalau pengecekan sebuah judul gagal, judul itu tetap ditampilkan. Rak
 "Most popular" dan "All manga" tidak dicek.
+
+---
+
+## 032 — Kenyamanan baca: dark mode, mode baca, zoom, offline, aksesibilitas
+
+**Tanggal:** 2026-12-31
+**Status:** Diterapkan
+
+**Dark mode.** Mengikuti tema HP, dengan pilihan System / Light / Dark di
+header Library. Warna jadi variabel tema lewat `vars()` NativeWind, sehingga
+className yang ada tidak perlu diberi `dark:` satu per satu. Satu sumber warna
+di `src/utils/palette.ts`.
+
+**Mode baca.** Tombol di toolbar Reader yang memberi rona hangat di atas
+halaman (`mixBlendMode: 'multiply'`: putih jadi krem, hitam tetap hitam).
+Android 9 ke bawah memakai lapisan transparan biasa. Pilihannya disimpan.
+
+Kekuatannya diatur dengan slider "Warmth" yang muncul selama mode menyala
+(dependency `@react-native-community/slider`). Posisi tengah sama dengan rona
+semula. Alternatif tiga tingkat tetap tanpa dependency ditolak karena kurang
+halus.
+
+**Zoom.** Cubit 1–4×, geser saat diperbesar, ketuk dua kali 2,5×. Geser
+halaman berhenti selama diperbesar. Versi pertama hanya mode per halaman.
+`react-native-gesture-handler` dan `reanimated` sudah terpasang.
+
+**Baca offline.** Tombol unduh per chapter dan bagian Downloads di Library.
+Satu dependency baru: `@dr.pogodin/react-native-fs`. Unduhan hanya lewat
+`api/`. Yang disimpan path relatif, karena folder app di iOS bisa berubah saat
+update. Chapter situs resmi (WebView) tidak bisa diunduh.
+
+**Aksesibilitas.** Warna teks dinaikkan ke kontras minimal 4,5:1 (kuning brand
+tetap), tombol ikon diberi label, ukuran sentuh minimal 44.
+
+### Pendekatan yang dipertimbangkan
+
+| Cara | Trade-off | |
+|---|---|---|
+| Tombol unduh per chapter | perlu satu ketukan; ukuran penyimpanan terkendali | dipilih |
+| Chapter yang dibaca tersimpan otomatis | praktis; penyimpanan membengkak tanpa disadari | ditolak |
+| `Image.prefetch` tanpa dependency | cache bisa dibuang sistem kapan saja | ditolak |
+
+**Trade-off yang diterima:** ketuk sekali di Reader sedikit lebih lambat karena
+menunggu ketukan kedua. Splash tetap terang di dark mode.
+
+### Temuan saat dikerjakan
+
+- **Versi library file dikunci di 2.40.4.** 2.42.0 memakai `ArrayBuffer` di
+  spec TurboModule; codegen React Native 0.87.1 menolaknya di Android. Jest
+  tidak menangkapnya karena library-nya ditiru, jadi setiap kenaikan versi
+  harus di-build di kedua platform.
+- **`h-11` hanya 38,5 pt.** NativeWind di HP memakai 1rem = 14. Ukuran sentuh
+  ditulis dalam piksel (`h-[44px]`) atau ditambah `hitSlop`.
+- **Splash dan status bar.** `StatusBar` yang dipasang belakangan menang, jadi
+  `App` yang menahan ikon tetap gelap sampai splash selesai.
+- **Unduhan yang terpotong.** App yang ditutup di tengah unduhan meninggalkan
+  halaman tanpa catatan; folder seperti itu dihapus saat app dibuka.
+- **Warna teks terang yang berubah:** abu `ink-muted` dan `ink-faint`, warna
+  status, dan warna teks chip.
+- **Geseran dihitung sebagai ketukan.** Gestur ketuk tidak membatasi jarak
+  secara default, jadi di Android tiap geser halaman menyembunyikan atau
+  memunculkan toolbar. Ketuk dan ketuk dua kali dibatasi `maxDistance: 10`.
+- **Huruf sistem besar.** Kartu, rak Browse, dan kotak Search bertinggi tetap
+  memotong teks. Sekarang memakai tinggi minimum, dan baris chapter boleh dua
+  baris supaya nomornya tidak hilang. Judul panjang tetap disingkat.
+
+### Batasan yang diterima
+
+- Unduhan memakai kualitas penuh (contoh: 17 halaman = 58 MB).
+- Unduhan hanya berjalan selama app terbuka.
+- App tidak mendeteksi koneksi (perlu dependency baru). Selama daftar chapter
+  masih di cache, tombol sebelum/sesudah tetap aktif walau tetangganya belum
+  diunduh; layar gagal muat punya tombol chapter supaya bisa kembali.
+- Dialog sistem Android tetap memakai tema saat app dibuka, kalau pilihan tema
+  di app berbeda dari tema HP.
+- Lapisan hangat untuk Android 9 ke bawah hanya dicek lewat test.
+

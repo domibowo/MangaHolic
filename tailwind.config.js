@@ -5,45 +5,41 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        canvas: '#f7f5f2',
-        'canvas-elevated': '#ffffff',
-        surface: '#ffffff',
-        'surface-soft': '#efece7',
-        hairline: '#e4e0d9',
-        'hairline-strong': '#d3cdc2',
-
-        ink: '#211f1c',
-        'ink-secondary': '#4a463f',
-        'ink-muted': '#847d72',
-        'ink-faint': '#b3aca0',
+        // Ikut tema terang/gelap; nilainya di src/utils/palette.ts.
+        ...Object.fromEntries(
+          [
+            'canvas',
+            'canvas-elevated',
+            'surface',
+            'surface-soft',
+            'hairline',
+            'hairline-strong',
+            'ink',
+            'ink-secondary',
+            'ink-muted',
+            'ink-faint',
+            'yellow-soft',
+            'accent-teal',
+            'teal-soft',
+            'accent-coral',
+            'coral-soft',
+            'accent-rose',
+            'rose-soft',
+            'accent-sky',
+            'sky-soft',
+            'success',
+            'success-soft',
+            'warning',
+            'warning-soft',
+            'error',
+            'error-soft',
+          ].map((name) => [name, `var(--color-${name})`]),
+        ),
+        // Sama di kedua tema.
         'on-dark': '#f7f5f2',
-
         'brand-yellow': '#ffd02f',
         'brand-yellow-deep': '#fcb900',
-        'yellow-soft': '#fff4c4',
         'ink-on-yellow': '#211f1c',
-
-        'accent-teal': '#0fbcb0',
-        'teal-soft': '#c3faf5',
-        'accent-coral': '#ff9999',
-        'coral-soft': '#ffe0e0',
-        'accent-rose': '#f6b6e8',
-        'rose-soft': '#fde0f0',
-        'accent-sky': '#62aef0',
-        'sky-soft': '#dcecfc',
-
-        success: '#00b473',
-        'success-soft': '#d7f5e8',
-        warning: '#dd5b00',
-        'warning-soft': '#ffe6cd',
-        error: '#d64545',
-        'error-soft': '#fbdcdc',
-
-        'canvas-dark': '#18140f',
-        'surface-dark': '#241f18',
-        'hairline-dark': '#3a342a',
-        'ink-dark': '#f2ede4',
-        'ink-secondary-dark': '#c9c1b3',
       },
       fontFamily: {
         // Nama family harus persis sama dengan nama font ter-embed (lihat

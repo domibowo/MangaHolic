@@ -61,7 +61,7 @@ function Panel({ path, color }: { path: string; color: string }) {
   );
 }
 
-export default function SplashAnimation() {
+export default function SplashAnimation({ onDone }: { onDone: () => void }) {
   const { width, height } = useWindowDimensions();
   const reducedMotion = useReducedMotion();
   const [isDone, setDone] = useState(hasPlayed);
@@ -128,7 +128,14 @@ export default function SplashAnimation() {
     transform: [{ translateY: 12 * (1 - progress(time.value, 680, 1000)) }],
   }));
 
-  if (isDone || reducedMotion) {
+  const isHidden = isDone || reducedMotion;
+  useEffect(() => {
+    if (isHidden) {
+      onDone();
+    }
+  }, [isHidden, onDone]);
+
+  if (isHidden) {
     return null;
   }
 
@@ -136,7 +143,7 @@ export default function SplashAnimation() {
     <View testID="splash-animation" onLayout={start} style={StyleSheet.absoluteFill}>
       {/* Dipudarkan sebagai satu gambar, bukan lapisan demi lapisan. */}
       <Animated.View needsOffscreenAlphaCompositing style={[StyleSheet.absoluteFill, overlayStyle]}>
-        <View className="flex-1 items-center justify-center bg-canvas">
+        <View className="flex-1 items-center justify-center bg-[#f7f5f2]">
           <Animated.View style={[StyleSheet.absoluteFill, linesStyle]}>
             <Svg width={width} height={height} viewBox={`${-width / 2} ${-height / 2} ${width} ${height}`}>
               <Path d={speedLines(Math.hypot(width, height) / 2 + 40)} fill="#211f1c" />
@@ -159,7 +166,7 @@ export default function SplashAnimation() {
           </Animated.View>
 
           <Animated.View style={[styles.wordmark, { top: height / 2 + 78 }, wordmarkStyle]}>
-            <Text className="text-center font-heading text-ink" style={styles.wordmarkText}>
+            <Text className="text-center font-heading text-ink-on-yellow" style={styles.wordmarkText}>
               Mangaholic
             </Text>
           </Animated.View>

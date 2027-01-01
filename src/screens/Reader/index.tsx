@@ -1,4 +1,4 @@
-import { ArrowLeft, GalleryHorizontal, GalleryVertical } from 'lucide-react-native';
+import { ArrowLeft, Eye, GalleryHorizontal, GalleryVertical } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import type { ListViewToken } from 'react-native';
 import {
@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { useDispatch, useSelector } from 'react-redux';
 
+import { localPageUri } from '../../api/chapterStorage';
 import {
   useGetAtHomeServerQuery,
   useGetChapterQuery,
@@ -22,9 +23,16 @@ import {
 import Button from '../../components/Button';
 import ChapterNav from '../../components/ChapterNav';
 import ReaderPage from '../../components/ReaderPage';
+import ReadingTint from '../../components/ReadingTint';
+import TintSlider from '../../components/TintSlider';
 import type { DetailStackScreenProps, ReaderMode } from '../../navigation/types';
 import type { RootState } from '../../store';
 import { recordReading, saveReadingPosition } from '../../store/librarySlice';
+import {
+  DEFAULT_TINT_STRENGTH,
+  setReadingTintStrength,
+  toggleReadingTint,
+} from '../../store/settingsSlice';
 import { adjacentChapters, flattenChapters } from '../../utils/chapters';
 import { isSameSite } from '../../utils/isSameSite';
 
@@ -41,6 +49,10 @@ function ReaderContent({ navigation, route }: DetailStackScreenProps<'Reader'>) 
   const { width, height } = useWindowDimensions();
   const dispatch = useDispatch();
   const lastRead = useSelector((state: RootState) => state.library.lastRead?.[mangaId]);
+  const isTinted = useSelector((state: RootState) => Boolean(state.settings.readingTint));
+  const tintStrength = useSelector(
+    (state: RootState) => state.settings.readingTintStrength ?? DEFAULT_TINT_STRENGTH,
+  );
 
   const [chromeVisible, setChromeVisible] = useState(true);
   const [mode, setMode] = useState<ReaderMode>(route.params.mode ?? 'paged');
@@ -54,26 +66,47 @@ function ReaderContent({ navigation, route }: DetailStackScreenProps<'Reader'>) 
   // terlihat tanpa menjadi halaman yang teratas.
   const [furthestPage, setFurthestPage] = useState(startPage);
   const [attempt, setAttempt] = useState(0);
+  // Selama halaman diperbesar, geseran dipakai untuk melihat-lihat halaman itu.
+  const [isZoomed, setIsZoomed] = useState(false);
 
   // Chapter bisa di-simulpub resmi (mis. MangaPlus) — datanya tidak
   // di-host MangaDex, jadi harus dibuka via link eksternal, bukan
   // di-fetch lewat /at-home/server (akan 404). Ditemukan saat smoke test
   // Milestone 2 — lihat AGENTS.md § api/ & TODO.md Milestone 2.
+  const saved = useSelector((state: RootState) => state.downloads.chapters[chapterId]);
+  const downloads = useSelector((state: RootState) => state.downloads.chapters);
   const {
     data: chapterMeta,
     isLoading: isChapterLoading,
     refetch: refetchChapter,
-  } = useGetChapterQuery(chapterId);
+  } = useGetChapterQuery(chapterId, { skip: Boolean(saved) });
   const externalUrl = chapterMeta?.externalUrl ?? null;
   const {
     data: pages,
     isLoading: isPagesLoading,
     refetch: refetchPages,
     // Baru fetch halaman setelah data chapter ada dan terbukti bukan eksternal.
-  } = useGetAtHomeServerQuery(chapterId, { skip: !chapterMeta || Boolean(externalUrl) });
+  } = useGetAtHomeServerQuery(chapterId, {
+    skip: Boolean(saved) || !chapterMeta || Boolean(externalUrl),
+  });
+  // Chapter tersimpan dibaca dari file, tanpa internet.
+  const pageUrls = saved ? saved.files.map(localPageUri) : pages?.pageUrls;
+  const scanlationGroups = saved?.scanlationGroups ?? chapterMeta?.scanlationGroups ?? [];
 
   const { data: volumes } = useGetMangaAggregateQuery({ mangaId });
-  const chapterRows = flattenChapters(volumes ?? []);
+  // Tanpa daftar chapter (offline), tetangganya diambil dari yang tersimpan.
+  const chapterRows = volumes
+    ? flattenChapters(volumes)
+    : Object.values(downloads)
+        .filter((chapter) => chapter.mangaId === mangaId)
+        .sort((a, b) => b.chapterNumber - a.chapterNumber)
+        .map((chapter) => ({
+          id: chapter.chapterId,
+          otherIds: [],
+          label: chapter.chapterLabel,
+          isUnavailable: false,
+          number: chapter.chapterNumber,
+        }));
   const { current, previous, next } = adjacentChapters(chapterRows, chapterId);
   // `replace`: state halaman mulai bersih, dan tombol back tetap ke detail.
   const openChapter = (id: string) =>
@@ -82,15 +115,16 @@ function ReaderContent({ navigation, route }: DetailStackScreenProps<'Reader'>) 
       chapterId: id,
       mode: mode === 'scroll' ? mode : undefined,
     });
+  const chapterLabel = current?.label ?? saved?.chapterLabel;
   const chapterNav = (
     <ChapterNav
-      label={current?.label}
+      label={chapterLabel}
       onPrevious={previous && (() => openChapter(previous.id))}
       onNext={next && (() => openChapter(next.id))}
     />
   );
 
-  const isReadable = Boolean(externalUrl) || Boolean(pages?.pageUrls.length);
+  const isReadable = Boolean(externalUrl) || Boolean(pageUrls?.length);
   useEffect(() => {
     if (isReadable) {
       dispatch(saveReadingPosition({ mangaId, chapterId, page: currentPage }));
@@ -98,9 +132,8 @@ function ReaderContent({ navigation, route }: DetailStackScreenProps<'Reader'>) 
   }, [dispatch, isReadable, mangaId, chapterId, currentPage]);
 
   const isExternal = Boolean(externalUrl);
-  const pageCount = pages?.pageUrls.length ?? 0;
+  const pageCount = pageUrls?.length ?? 0;
   const isFinished = !isExternal && pageCount > 0 && furthestPage >= pageCount - 1;
-  const chapterLabel = current?.label;
   const chapterCount = volumes ? chapterRows.length : undefined;
   // Catatan untuk Continue reading dan For you (DECISIONS.md #031).
   useEffect(() => {
@@ -156,12 +189,14 @@ function ReaderContent({ navigation, route }: DetailStackScreenProps<'Reader'>) 
       <View className="flex-1 bg-black">
         <SafeAreaView edges={['top']} className="flex-row items-center px-md py-xs">
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Back"
             onPress={() => navigation.goBack()}
-            className="h-10 w-10 items-center justify-center rounded-full bg-black/60">
+            className="h-11 w-11 items-center justify-center rounded-full bg-black/60">
             <ArrowLeft color="#f7f5f2" size={20} />
           </Pressable>
           <Text className="ml-sm flex-1 font-sans text-caption text-on-dark" numberOfLines={2}>
-            {creditLabel(chapterMeta?.scanlationGroups ?? [])}
+            {creditLabel(scanlationGroups)}
           </Text>
         </SafeAreaView>
         <WebView
@@ -190,7 +225,7 @@ function ReaderContent({ navigation, route }: DetailStackScreenProps<'Reader'>) 
   }
 
   // Data yang sudah ada tetap dipakai walau permintaan ulangnya gagal.
-  if (!chapterMeta || !pages || pages.pageUrls.length === 0) {
+  if (!pageUrls?.length || (!saved && !chapterMeta)) {
     return (
       <View className="flex-1 items-center justify-center bg-black px-lg">
         <Text className="text-center font-sans text-body-md text-on-dark">
@@ -207,11 +242,14 @@ function ReaderContent({ navigation, route }: DetailStackScreenProps<'Reader'>) 
           onPress={() => navigation.goBack()}
           className="mt-sm bg-surface"
         />
+        {/* Tetap bisa kembali: tombol chapter mengganti layar, bukan menumpuk. */}
+        <SafeAreaView edges={['bottom']} className="absolute inset-x-0 bottom-0 items-center py-xs">
+          {chapterNav}
+        </SafeAreaView>
       </View>
     );
   }
 
-  const pageUrls = pages.pageUrls;
   const initialPage = Math.min(startPage, pageUrls.length - 1);
   const pageHeight = mode === 'paged' ? height : width * 1.5;
   const pageLength = mode === 'paged' ? width : pageHeight;
@@ -241,10 +279,14 @@ function ReaderContent({ navigation, route }: DetailStackScreenProps<'Reader'>) 
         initialScrollIndex={initialPage}
         getItemLayout={(_, index) => ({ length: pageLength, offset: pageLength * index, index })}
         extraData={attempt}
+        scrollEnabled={!isZoomed}
         viewabilityConfig={viewabilityConfig}
         onViewableItemsChanged={onViewableItemsChanged}
-        renderItem={({ item }) => (
+        renderItem={({ item, index }) => (
           <ReaderPage
+            testID={`page-${index}`}
+            label={`Page ${index + 1} of ${pageUrls.length}`}
+            onZoomChange={mode === 'paged' ? setIsZoomed : undefined}
             uri={item}
             width={width}
             height={pageHeight}
@@ -253,11 +295,16 @@ function ReaderContent({ navigation, route }: DetailStackScreenProps<'Reader'>) 
             onRetry={() => {
               setAttempt((value) => value + 1);
               // Kebijakan MangaDex: gambar gagal dimuat, minta server baru.
-              refetchPages();
+              if (!saved) {
+                refetchPages();
+              }
             }}
           />
         )}
       />
+
+      {/* Di bawah toolbar, supaya tombol-tombolnya tidak ikut diwarnai. */}
+      {isTinted ? <ReadingTint strength={tintStrength} /> : null}
 
       {chromeVisible ? (
         // SafeAreaView, bukan padding tetap: tinggi notch/Dynamic Island beda
@@ -269,32 +316,50 @@ function ReaderContent({ navigation, route }: DetailStackScreenProps<'Reader'>) 
           <View
             pointerEvents="box-none"
             className="flex-row items-center justify-between px-md pt-xs">
-            <Pressable
-              onPress={() => navigation.goBack()}
-              hitSlop={16}
-              className="h-10 w-10 items-center justify-center rounded-full bg-black/60">
-              <ArrowLeft color="#f7f5f2" size={20} />
-            </Pressable>
+            <View pointerEvents="box-none" className="w-[85px] items-start">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Back"
+                onPress={() => navigation.goBack()}
+                hitSlop={16}
+                className="h-11 w-11 items-center justify-center rounded-full bg-black/60">
+                <ArrowLeft color="#f7f5f2" size={20} />
+              </Pressable>
+            </View>
             <View className="rounded-full bg-black/60 px-md py-xxs">
               <Text className="font-sans-medium text-caption text-on-dark">
                 {currentPage + 1} / {pageUrls.length}
               </Text>
             </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Switch reading mode"
-              onPress={() => {
-                setStartPage(currentPage);
-                setMode(mode === 'paged' ? 'scroll' : 'paged');
-              }}
-              hitSlop={16}
-              className="h-10 w-10 items-center justify-center rounded-full bg-black/60">
-              {mode === 'paged' ? (
-                <GalleryVertical color="#f7f5f2" size={20} />
-              ) : (
-                <GalleryHorizontal color="#f7f5f2" size={20} />
-              )}
-            </Pressable>
+            <View pointerEvents="box-none" className="w-[85px] flex-row justify-end gap-xs">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Warm reading mode"
+                accessibilityState={{ selected: isTinted }}
+                onPress={() => dispatch(toggleReadingTint())}
+                hitSlop={4}
+                className={`h-11 w-11 items-center justify-center rounded-full ${
+                  isTinted ? 'bg-brand-yellow' : 'bg-black/60'
+                }`}>
+                <Eye color={isTinted ? '#211f1c' : '#f7f5f2'} size={20} />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Switch reading mode"
+                onPress={() => {
+                  setStartPage(currentPage);
+                  setIsZoomed(false);
+                  setMode(mode === 'paged' ? 'scroll' : 'paged');
+                }}
+                hitSlop={16}
+                className="h-11 w-11 items-center justify-center rounded-full bg-black/60">
+                {mode === 'paged' ? (
+                  <GalleryVertical color="#f7f5f2" size={20} />
+                ) : (
+                  <GalleryHorizontal color="#f7f5f2" size={20} />
+                )}
+              </Pressable>
+            </View>
           </View>
         </SafeAreaView>
       ) : null}
@@ -304,10 +369,16 @@ function ReaderContent({ navigation, route }: DetailStackScreenProps<'Reader'>) 
           edges={['bottom']}
           pointerEvents="box-none"
           className="absolute inset-x-0 bottom-0 items-center px-md">
+          {isTinted ? (
+            <TintSlider
+              value={tintStrength}
+              onChange={(value) => dispatch(setReadingTintStrength(value))}
+            />
+          ) : null}
           {chapterNav}
           <View pointerEvents="none" className="my-xs rounded-full bg-black/60 px-md py-xxs">
             <Text className="text-center font-sans text-caption text-on-dark" numberOfLines={2}>
-              {creditLabel(chapterMeta?.scanlationGroups ?? [])}
+              {creditLabel(scanlationGroups)}
             </Text>
           </View>
         </SafeAreaView>

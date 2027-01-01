@@ -4,6 +4,7 @@
 import ReactTestRenderer from 'react-test-renderer';
 
 import LibraryScreen from '../src/screens/Library';
+import FilterDropdown from '../src/components/FilterDropdown';
 import MangaCard from '../src/components/MangaCard';
 import { removeBookmark } from '../src/store/librarySlice';
 import {
@@ -108,4 +109,23 @@ test('offers a retry when loading fails', async () => {
   const { renderer } = await renderLibrary([uuid(1)]);
 
   await waitFor(() => expect(screenText(renderer)).toContain('Try again'));
+});
+
+test('lets the reader choose the theme', async () => {
+  fakeProxy(mangaListReply);
+  const { renderer, store } = await renderLibrary([]);
+  const dropdown = () => renderer.root.findByType(FilterDropdown);
+
+  expect(store.getState().settings.theme).toBe('system');
+  expect(dropdown().props.selectedIds).toEqual(['system']);
+  expect(dropdown().props.options.map((option: { label: string }) => option.label)).toEqual([
+    'System',
+    'Light',
+    'Dark',
+  ]);
+
+  ReactTestRenderer.act(() => dropdown().props.onApply(['dark']));
+
+  expect(store.getState().settings.theme).toBe('dark');
+  expect(dropdown().props.selectedIds).toEqual(['dark']);
 });

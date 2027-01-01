@@ -21,8 +21,8 @@ colors:
   # Text — warm ink, bukan pure black (dari prinsip Notion, dihangatkan)
   ink: "#211f1c"
   ink-secondary: "#4a463f"
-  ink-muted: "#847d72"
-  ink-faint: "#b3aca0"
+  ink-muted: "#6e685f"
+  ink-faint: "#6f685c"
   on-dark: "#f7f5f2"
 
   # Aksen utama — Miro yellow, dipakai untuk CTA/badge/highlight
@@ -32,24 +32,24 @@ colors:
   ink-on-yellow: "#211f1c"
 
   # Chip genre playful (pastel ala Miro sticky-note palette)
-  accent-teal: "#0fbcb0"
+  accent-teal: "#0a7870"
   teal-soft: "#c3faf5"
-  accent-coral: "#ff9999"
+  accent-coral: "#b03a3a"
   coral-soft: "#ffe0e0"
-  accent-rose: "#f6b6e8"
+  accent-rose: "#9d2f85"
   rose-soft: "#fde0f0"
-  accent-sky: "#62aef0"
+  accent-sky: "#1469b2"
   sky-soft: "#dcecfc"
 
   # Semantic — status manga (ongoing/completed/hiatus/error)
-  success: "#00b473"
+  success: "#007a4f"
   success-soft: "#d7f5e8"
-  warning: "#dd5b00"
+  warning: "#a84500"
   warning-soft: "#ffe6cd"
-  error: "#d64545"
+  error: "#b82a2a"
   error-soft: "#fbdcdc"
 
-  # Dark mode base (lihat §7)
+  # Dark mode base (lihat §8)
   canvas-dark: "#18140f"
   surface-dark: "#241f18"
   hairline-dark: "#3a342a"
@@ -508,19 +508,16 @@ maksimal dan tidak ada dua lapis chrome (top bar + tab bar) yang bersaing.
 
 ---
 
-## 8. Dark Mode (persiapan, implementasi di backlog TODO.md)
+## 8. Dark Mode
 
-Token dasar sudah disiapkan di front-matter (`colors.canvas-dark`,
-`colors.surface-dark`, dll) supaya NativeWind `dark:` variant tinggal
-dipetakan saat milestone dark mode dikerjakan:
+Warna terang dan gelap ada di `src/utils/palette.ts`; nama token sama di kedua
+tema, jadi className tidak perlu `dark:` ([DECISIONS.md #032](./DECISIONS.md)).
 
-- `{colors.canvas}` → `{colors.canvas-dark}` (#18140f — warm-black, bukan
-  abu netral)
-- `{colors.surface}` → `{colors.surface-dark}`
-- `{colors.ink}` → `{colors.ink-dark}`
-- `{colors.brand-yellow}` **tetap sama** di dark mode — konsistensi brand
-  lebih penting daripada penyesuaian kontras; teks di atas kuning tetap
-  pakai `{colors.ink-on-yellow}` (dark ink), bukan ink-dark
+- Latar gelap warm-black (#18140f), bukan abu netral.
+- `{colors.brand-yellow}` **tetap sama** di dark mode; teks di atasnya tetap
+  `{colors.ink-on-yellow}`.
+- Semua pasangan teks dan latar minimal 4,5:1 (diuji di
+  `__tests__/accessibility.test.tsx`).
 
 ---
 

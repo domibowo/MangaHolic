@@ -5,9 +5,13 @@
 A manga reader for Android and iOS, built with React Native CLI (bare
 workflow) and TypeScript on top of the [MangaDex API](https://api.mangadex.org/docs).
 
-| Browse | Search | Detail | Chapters | Library |
-|---|---|---|---|---|
-| <img src="docs/screenshots/browse.png" width="200" alt="Browse screen with continue reading, new chapters and for you sections"> | <img src="docs/screenshots/search.png" width="200" alt="Search results for Frieren"> | <img src="docs/screenshots/detail.png" width="200" alt="Manga detail screen"> | <img src="docs/screenshots/chapters.png" width="200" alt="Formatted description with links, a continue button and the chapter list with upload dates"> | <img src="docs/screenshots/library.png" width="200" alt="Library with bookmarked manga"> |
+| Browse | Search | Detail | Chapters |
+|---|---|---|---|
+| <img src="docs/screenshots/browse.png" width="200" alt="Browse screen with continue reading, new chapters and for you sections"> | <img src="docs/screenshots/search.png" width="200" alt="Search results for Frieren"> | <img src="docs/screenshots/detail.png" width="200" alt="Manga detail screen"> | <img src="docs/screenshots/chapters.png" width="200" alt="Chapter list with upload dates and download buttons, two chapters ticked as downloaded"> |
+
+| Reader | Library | Downloads | Dark mode |
+|---|---|---|---|
+| <img src="docs/screenshots/reader.png" width="200" alt="Reader in warm reading mode with the Warmth slider and the scanlation credit"> | <img src="docs/screenshots/library.png" width="200" alt="Library with bookmarked manga and the Theme menu"> | <img src="docs/screenshots/downloads.png" width="200" alt="Downloaded chapters with their sizes"> | <img src="docs/screenshots/dark.png" width="200" alt="Browse screen in dark mode"> |
 
 ## Demo
 
@@ -26,6 +30,14 @@ workflow) and TypeScript on top of the [MangaDex API](https://api.mangadex.org/d
   chapter buttons, and a retry for pages that fail to load. Chapters that are
   only published on an official external site open in an in-app WebView.
   The Reader credits the scanlation group and MangaDex.
+- **Zoom** in page-by-page mode: pinch, double tap, and drag while zoomed.
+- **Warm reading mode** that turns white pages cream to ease eye strain, with a
+  slider to make it weaker or stronger.
+- **Offline reading.** Download chapters one by one; they are listed in the
+  Library and open without a connection.
+- **Dark mode** that follows the phone, with a System / Light / Dark choice.
+- Text contrast of at least 4.5:1, labelled icon buttons and 44 pt touch
+  targets.
 - **Continue reading** from the last chapter and page of each manga, both on the
   detail page and in a row at the top of Browse.
 - **For you**, suggestions from the genres of the manga you keep coming back to.
@@ -42,6 +54,9 @@ workflow) and TypeScript on top of the [MangaDex API](https://api.mangadex.org/d
 | Local state | Redux Toolkit, redux-persist, react-native-mmkv |
 | Navigation | React Navigation (bottom tabs, native stack) |
 | Styling | NativeWind (Tailwind), lucide icons |
+| Gestures | react-native-gesture-handler, Reanimated |
+| Downloaded pages | @dr.pogodin/react-native-fs |
+| Warmth slider | @react-native-community/slider |
 | Proxy | Cloudflare Worker ([mangadex-proxy](https://github.com/domibowo/mangadex-proxy)) |
 | Tests | Jest, react-test-renderer |
 
@@ -55,8 +70,8 @@ Screens ──► RTK Query (src/api) ──► Cloudflare Worker ──► api.
 
 - `src/api` is the only layer that touches the network. It maps raw MangaDex
   responses to the app's own types, so screens never see the API's shape.
-- Server data stays in the RTK Query cache. Only bookmarks and reading
-  positions are persisted.
+- Server data stays in the RTK Query cache. Bookmarks, reading positions,
+  settings and the list of downloads are persisted.
 - Components receive props only; screens own data and navigation.
 
 ```
@@ -66,7 +81,7 @@ src/
 ├── hooks/        Hooks shared between screens
 ├── navigation/   Tab and stack navigators
 ├── screens/      Browse, Search, Library, MangaDetail, Reader
-├── store/        Redux store, bookmarks and reading positions, MMKV adapter
+├── store/        Redux store: bookmarks, reading positions, settings, downloads
 ├── types/        Domain types
 └── utils/        Pure helpers, such as chapter ordering
 ```
@@ -154,14 +169,16 @@ The manga MVP is feature complete and was checked on the iOS Simulator and an
 Android emulator.
 
 - There is no content rating filter.
-- The Reader has no pinch-to-zoom.
+- Zoom is not available in continuous scroll mode.
+- Downloads are full quality, run only while the app is open, and are not
+  available for chapters that live on an official external site.
 - Image load results are not reported to MangaDex@Home, which the MangaDex API
   rules ask for.
 - On Android, `react-native-webview` allows a navigation if the domain check
   does not answer within 250 ms, so a redirect can slip through on a slow
   device.
-- The library needs a connection to display, since only ids are stored.
-- Dark mode is not done.
+- The bookmark list needs a connection to display, since only ids are stored.
+- Screen readers and large font sizes have not been tried on a device.
 
 The roadmap is in [TODO.md](./TODO.md), the design tokens in
 [DESIGN.md](./DESIGN.md).

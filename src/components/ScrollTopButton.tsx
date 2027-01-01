@@ -1,5 +1,6 @@
 import { ArrowUp } from 'lucide-react-native';
 import { Pressable } from 'react-native';
+import { useTheme } from '../hooks/theme';
 
 interface ScrollTopButtonProps {
   onPress: () => void;
@@ -16,14 +17,15 @@ const SHADOW = {
 };
 
 export default function ScrollTopButton({ onPress }: ScrollTopButtonProps) {
+  const colors = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Scroll to top"
       onPress={onPress}
       style={SHADOW}
-      className="absolute bottom-md right-md h-11 w-11 items-center justify-center rounded-full border border-hairline bg-surface">
-      <ArrowUp color="#211f1c" size={20} />
+      className="absolute bottom-md right-md h-[44px] w-[44px] items-center justify-center rounded-full border border-hairline bg-surface">
+      <ArrowUp color={colors.ink} size={20} />
     </Pressable>
   );
 }

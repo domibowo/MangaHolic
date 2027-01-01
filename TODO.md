@@ -528,12 +528,24 @@ Ch. 155 (halaman gambar).
       saat detail atau daftar chapter gagal dimuat. Diverifikasi di emulator
       Android 16 (gagal muat detail dan manga tanpa chapter; gagal muat daftar
       chapter saja hanya lewat test).
-- [ ] Zoom halaman di Reader (di Android butuh dependency baru — usulkan dulu)
+- [x] Zoom halaman di Reader, mode per halaman ([DECISIONS.md #032](./DECISIONS.md)).
+      Cubit dicek di simulator iPhone 17 dan emulator Android 16; ketuk dua kali
+      dan geser di emulator Android 16.
+- [ ] Zoom di mode gulir
+- [x] Mode baca hangat di Reader. Dicek di iOS dan Android.
+- [x] Slider kekuatan mode baca hangat. Dicek di simulator iPhone 17 dan emulator
+      Android 16.
 - [ ] Lapor hasil muat gambar ke MangaDex@Home (diminta dokumentasi API
       MangaDex). Ditunda: server laporannya membalas 522 pada 31 Desember 2026
       ([DECISIONS.md #030](./DECISIONS.md)).
-- [ ] Dark mode (NativeWind `dark:` variant)
-- [ ] Offline cache untuk chapter yang sudah dibaca
+- [x] Dark mode mengikuti tema HP, dengan pilihan di Library. Dicek di iOS dan
+      Android.
+- [x] Baca offline: unduh per chapter dan daftar Downloads. Unduh dan hapus dicek
+      di iOS dan Android; baca tanpa internet di emulator Android 16 (mode
+      pesawat) dan simulator iPhone 17 (alamat server dibuat tidak bisa
+      dihubungi).
+- [x] Huruf sistem besar: skala 2.0 di emulator Android 16 dan ukuran
+      accessibility-large di simulator iPhone 17. VoiceOver/TalkBack belum.
 - [x] App icon & splash screen sesuai DESIGN.md ([DECISIONS.md #024](./DECISIONS.md)).
       Dicek di simulator iPhone 17 Pro dan emulator Android 16; splash untuk
       Android 11 ke bawah belum dicek.
@@ -551,7 +563,8 @@ Ch. 155 (halaman gambar).
       `main` (`.github/workflows/ci.yml`).
 - [x] LICENSE (MIT) di repo app dan proxy.
 - [x] Demo GIF di README, direkam dari build Release di simulator iPhone 17.
-- [ ] Review aksesibilitas dasar (kontras warna, ukuran tap target)
+- [x] Review aksesibilitas dasar (kontras warna, ukuran tap target, label tombol).
+      Belum dicoba dengan VoiceOver/TalkBack dan ukuran huruf besar.
 - [ ] Deteksi/pesan khusus untuk chapter berbayar yang masa gratisnya
       habis — `externalUrl` kosong tapi halaman dari `/at-home/server`
       cuma gambar notice "no longer free to read", bukan konten asli

@@ -16,8 +16,8 @@ function ArrowButton({
       accessibilityLabel={label}
       disabled={!onPress}
       onPress={onPress}
-      hitSlop={8}
-      className={`h-10 w-10 items-center justify-center rounded-full bg-black/60 ${onPress ? '' : 'opacity-40'}`}>
+      hitSlop={4}
+      className={`h-11 w-11 items-center justify-center rounded-full bg-black/60 ${onPress ? '' : 'opacity-40'}`}>
       <Icon color="#f7f5f2" size={20} />
     </Pressable>
   );

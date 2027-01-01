@@ -14,7 +14,7 @@ export default function ChapterCard({ title, coverUrl, subtitle, onPress }: Chap
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${title}, ${subtitle}`}
-      className="h-[72px] w-[176px] flex-row items-center gap-xs active:opacity-70">
+      className="min-h-[72px] w-[176px] flex-row items-center gap-xs active:opacity-70">
       <View className="h-[72px] w-[48px] overflow-hidden rounded-sm bg-surface-soft">
         {coverUrl ? (
           <Image source={{ uri: coverUrl }} className="h-full w-full" resizeMode="cover" />
@@ -24,7 +24,7 @@ export default function ChapterCard({ title, coverUrl, subtitle, onPress }: Chap
         <Text className="font-sans-medium text-body-sm text-ink" numberOfLines={2}>
           {title}
         </Text>
-        <Text className="mt-[2px] font-sans text-caption text-ink-muted" numberOfLines={1}>
+        <Text className="mt-[2px] font-sans text-caption text-ink-muted" numberOfLines={2}>
           {subtitle}
         </Text>
       </View>

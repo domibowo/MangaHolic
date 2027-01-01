@@ -4,12 +4,14 @@ import { TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import MangaGrid from '../../components/MangaGrid';
+import { useTheme } from '../../hooks/theme';
 import { useMangaSearch } from '../../hooks/useMangaSearch';
 import type { SearchStackScreenProps } from '../../navigation/types';
 
 const DEBOUNCE_MS = 400;
 
 export default function SearchScreen({ navigation }: SearchStackScreenProps<'Search'>) {
+  const colors = useTheme();
   const [queryText, setQueryText] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
 
@@ -45,13 +47,14 @@ export default function SearchScreen({ navigation }: SearchStackScreenProps<'Sea
           // biar tidak remount/kehilangan fokus keyboard saat hasQuery
           // berubah dari false ke true.
           <View className="border-b border-hairline bg-canvas py-xs">
-            <View className="mx-md h-11 flex-row items-center gap-xs rounded-md bg-surface-soft px-md">
-              <SearchIcon color="#847d72" size={18} />
+            <View className="mx-md min-h-[44px] flex-row items-center gap-xs rounded-md bg-surface-soft px-md py-xs">
+              <SearchIcon color={colors['ink-muted']} size={18} />
               <TextInput
                 value={queryText}
                 onChangeText={setQueryText}
                 placeholder="Search manga titles..."
-                placeholderTextColor="#b3aca0"
+                placeholderTextColor={colors['ink-faint']}
+                accessibilityLabel="Search manga"
                 className="flex-1 font-sans text-body-md text-ink"
                 autoFocus
                 returnKeyType="search"

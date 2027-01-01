@@ -9,6 +9,12 @@ module.exports = {
   default: { View, createAnimatedComponent: (component) => component },
   Easing: { linear: (x) => x },
   useAnimatedStyle: (style) => style(),
+  // Dipanggil react-native-gesture-handler untuk menggabungkan gestur.
+  useComposedEventHandler: () => () => {},
+  useEvent: (callback) => callback,
+  useHandler: () => ({ context: {}, doDependenciesDiffer: false }),
+  isSharedValue: () => false,
+  setGestureState: () => {},
   useReducedMotion: () => false,
   useSharedValue: (initial) => React.useRef({ value: initial }).current,
   withTiming: (value) => value,

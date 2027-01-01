@@ -10,18 +10,23 @@ import {
   REGISTER,
 } from 'redux-persist';
 import { reduxStorage } from './persist';
+import { activeDownloadsReducer, downloadsReducer } from './downloadsSlice';
 import libraryReducer from './librarySlice';
+import settingsReducer from './settingsSlice';
 import { mangadexApi } from '../api/mangadexApi';
 
 const rootReducer = combineReducers({
   library: libraryReducer,
+  settings: settingsReducer,
+  downloads: downloadsReducer,
+  activeDownloads: activeDownloadsReducer,
   [mangadexApi.reducerPath]: mangadexApi.reducer,
 });
 
 const persistedReducer = persistReducer(
   // mangadexApi = cache server-state RTK Query, tidak perlu (dan tidak boleh)
-  // di-persist ke MMKV — hanya `library` yang disimpan lokal.
-  { key: 'root', storage: reduxStorage, blacklist: [mangadexApi.reducerPath] },
+  // di-persist ke MMKV — hanya `library`, `settings`, dan `downloads` yang disimpan lokal.
+  { key: 'root', storage: reduxStorage, blacklist: [mangadexApi.reducerPath, 'activeDownloads'] },
   rootReducer,
 );
 
