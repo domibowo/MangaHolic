@@ -182,6 +182,19 @@ describe('page zoom', () => {
       { state: State.END, scale, focalX: 0, focalY: 0 },
     ]);
 
+  // Tanpa batas jarak, geseran cepat untuk pindah halaman ikut dihitung sebagai
+  // ketukan (ditemukan di Android: toolbar hilang-timbul tiap geser).
+  test('does not count a moving finger as a tap', async () => {
+    hostedChapter();
+    await openReader();
+
+    for (const id of ['page-0-tap', 'page-0-double-tap']) {
+      const { maxDist } = getByGestureTestId(id).config as { maxDist?: number };
+      expect(maxDist).toBeGreaterThan(0);
+      expect(maxDist).toBeLessThanOrEqual(20);
+    }
+  });
+
   test('stops page swiping while a page is pinched larger', async () => {
     hostedChapter();
     const { renderer } = await openReader();

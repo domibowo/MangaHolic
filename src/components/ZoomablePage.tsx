@@ -16,6 +16,8 @@ import { clampOffset, clampScale, DOUBLE_TAP_SCALE, offsetAfterZoom } from '../u
 
 /** Di bawah ini hasil cubitan dianggap kembali ke ukuran awal. */
 const SNAP_BACK_SCALE = 1.05;
+/** Jari yang bergeser lebih jauh dari ini bukan ketukan, tapi geser halaman. */
+const TAP_SLOP = 10;
 
 interface ZoomablePageProps {
   width: number;
@@ -101,6 +103,7 @@ export default function ZoomablePage({
   const doubleTap = useTapGesture({
     testID: `${testID}-double-tap`,
     numberOfTaps: 2,
+    maxDistance: TAP_SLOP,
     runOnJS: true,
     onActivate: (event) => {
       const next = isZoomed ? 1 : DOUBLE_TAP_SCALE;
@@ -114,7 +117,12 @@ export default function ZoomablePage({
   });
 
   // Menunggu ketuk kedua dulu, jadi toolbar muncul sedikit lebih lambat.
-  const tap = useTapGesture({ testID: `${testID}-tap`, runOnJS: true, onActivate: onPress });
+  const tap = useTapGesture({
+    testID: `${testID}-tap`,
+    maxDistance: TAP_SLOP,
+    runOnJS: true,
+    onActivate: onPress,
+  });
 
   const gesture = useCompetingGestures(
     useSimultaneousGestures(pinch, pan),
