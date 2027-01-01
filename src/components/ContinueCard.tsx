@@ -15,7 +15,7 @@ export default function ContinueCard({ title, coverUrl, details, onPress }: Cont
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={[title, ...details].join(', ')}
-      className="h-[96px] w-[184px] flex-row items-center gap-xs active:opacity-70">
+      className="min-h-[96px] w-[184px] flex-row items-center gap-xs active:opacity-70">
       <View className="h-[96px] w-[64px] overflow-hidden rounded-sm bg-surface-soft">
         {coverUrl ? (
           <Image source={{ uri: coverUrl }} className="h-full w-full" resizeMode="cover" />
@@ -29,7 +29,7 @@ export default function ContinueCard({ title, coverUrl, details, onPress }: Cont
           <Text
             key={detail}
             className="mt-[2px] font-sans text-caption text-ink-muted"
-            numberOfLines={1}>
+            numberOfLines={2}>
             {detail}
           </Text>
         ))}

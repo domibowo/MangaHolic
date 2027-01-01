@@ -8,7 +8,10 @@ interface ShelfProps {
   title: string;
   /** Keterangan kecil di bawah judul. */
   subtitle?: string;
-  /** Tinggi isi rak, supaya grid di bawahnya tidak melompat saat data datang. */
+  /**
+   * Tinggi minimum isi rak, supaya grid di bawahnya tidak melompat saat data
+   * datang. Bukan tinggi tetap: huruf yang diperbesar perlu ruang lebih.
+   */
   height: number;
   isLoading: boolean;
   isError: boolean;
@@ -54,14 +57,14 @@ export default function Shelf({
         ) : null}
       </View>
       {body ? (
-        <View className="items-center justify-center" style={{ height }}>
+        <View className="items-center justify-center" style={{ minHeight: height }}>
           {body}
         </View>
       ) : (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          style={{ height }}
+          style={{ minHeight: height }}
           contentContainerClassName="gap-sm px-md">
           {children}
         </ScrollView>

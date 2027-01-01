@@ -47,7 +47,7 @@ export default function SearchScreen({ navigation }: SearchStackScreenProps<'Sea
           // biar tidak remount/kehilangan fokus keyboard saat hasQuery
           // berubah dari false ke true.
           <View className="border-b border-hairline bg-canvas py-xs">
-            <View className="mx-md h-11 flex-row items-center gap-xs rounded-md bg-surface-soft px-md">
+            <View className="mx-md min-h-[44px] flex-row items-center gap-xs rounded-md bg-surface-soft px-md py-xs">
               <SearchIcon color={colors['ink-muted']} size={18} />
               <TextInput
                 value={queryText}

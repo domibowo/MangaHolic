@@ -1,14 +1,18 @@
 /**
  * @format
  */
-import { Image, Text } from 'react-native';
+import { Image, Text, TextInput } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import ChapterCard from '../src/components/ChapterCard';
+import ContinueCard from '../src/components/ContinueCard';
 import ScrollTopButton from '../src/components/ScrollTopButton';
+import Shelf from '../src/components/Shelf';
 import LibraryScreen from '../src/screens/Library';
 import MangaDetailScreen from '../src/screens/MangaDetail';
 import ReaderScreen from '../src/screens/Reader';
+import SearchScreen from '../src/screens/Search';
 import { darkPalette, lightPalette, type Palette } from '../src/utils/palette';
 import {
   createTestStore,
@@ -191,4 +195,81 @@ test('the scroll to top button is big enough to tap', async () => {
 
   expect(heights).toHaveLength(1);
   expect(heights[0]).toBeGreaterThanOrEqual(44);
+});
+
+describe('large system text', () => {
+  /** Kotak bertinggi tetap yang berisi teks: isinya terpotong saat huruf diperbesar. */
+  const heightLocked = (renderer: ReactTestRenderer.ReactTestRenderer) =>
+    renderer.root
+      .findAll((node) => {
+        const fixed =
+          /(^|\s)h-(\[\d+px\]|\d+)(\s|$)/.test(node.props.className ?? '') ||
+          typeof node.props.style?.height === 'number';
+        return fixed && node.findAllByType(Text).length + node.findAllByType(TextInput).length > 0;
+      })
+      .map((node) => node.props.className ?? node.props.style);
+
+  const render = async (element: React.ReactElement) => {
+    let renderer!: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      renderer = ReactTestRenderer.create(element);
+    });
+    return renderer;
+  };
+
+  test('lets the Browse cards and shelves grow', async () => {
+    const renderer = await render(
+      <Shelf
+        title="New chapters"
+        testID="shelf"
+        height={152}
+        isLoading={false}
+        isError={false}
+        isEmpty={false}
+        onRetry={jest.fn()}>
+        <ChapterCard title="A long title" coverUrl={null} subtitle="Ch. 1" onPress={jest.fn()} />
+        <ContinueCard
+          title="A long title"
+          coverUrl={null}
+          details={['Chapter 1', 'Page 2']}
+          onPress={jest.fn()}
+        />
+      </Shelf>,
+    );
+
+    expect(heightLocked(renderer)).toEqual([]);
+  });
+
+  // Satu baris saja membuat nomor chapter hilang jadi "Chapte…".
+  test('lets the chapter on a card wrap instead of cutting off its number', async () => {
+    const renderer = await render(
+      <>
+        <ChapterCard title="T" coverUrl={null} subtitle="Ch. 101 · 1m ago" onPress={jest.fn()} />
+        <ContinueCard title="T" coverUrl={null} details={['Chapter 420']} onPress={jest.fn()} />
+      </>,
+    );
+
+    for (const line of ['Ch. 101 · 1m ago', 'Chapter 420']) {
+      const [text] = renderer.root.findAllByType(Text).filter((t) => t.props.children === line);
+      expect(text.props.numberOfLines).toBe(2);
+    }
+  });
+
+  test('lets the search box grow', async () => {
+    fakeProxy(() => ({ body: { data: [], total: 0 } }));
+    const navigation: any = { navigate: jest.fn() };
+    const renderer = await renderWithStore(
+      <SafeAreaProvider
+        initialMetrics={{
+          frame: { x: 0, y: 0, width: 390, height: 844 },
+          insets: { top: 0, left: 0, right: 0, bottom: 0 },
+        }}>
+        <SearchScreen navigation={navigation} route={{} as any} />
+      </SafeAreaProvider>,
+      createTestStore(),
+    );
+
+    expect(renderer.root.findAllByType(TextInput)).toHaveLength(1);
+    expect(heightLocked(renderer)).toEqual([]);
+  });
 });

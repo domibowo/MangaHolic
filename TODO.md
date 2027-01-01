@@ -529,8 +529,8 @@ Ch. 155 (halaman gambar).
       Android 16 (gagal muat detail dan manga tanpa chapter; gagal muat daftar
       chapter saja hanya lewat test).
 - [x] Zoom halaman di Reader, mode per halaman ([DECISIONS.md #032](./DECISIONS.md)).
-      Cubit dicek di simulator iPhone 17; ketuk dua kali dan geser di emulator
-      Android 16. Cubit di Android belum dicek.
+      Cubit dicek di simulator iPhone 17 dan emulator Android 16; ketuk dua kali
+      dan geser di emulator Android 16.
 - [ ] Zoom di mode gulir
 - [x] Mode baca hangat di Reader. Dicek di iOS dan Android.
 - [x] Slider kekuatan mode baca hangat. Dicek di simulator iPhone 17 dan emulator
@@ -541,7 +541,11 @@ Ch. 155 (halaman gambar).
 - [x] Dark mode mengikuti tema HP, dengan pilihan di Library. Dicek di iOS dan
       Android.
 - [x] Baca offline: unduh per chapter dan daftar Downloads. Unduh dan hapus dicek
-      di iOS dan Android; baca tanpa internet di emulator Android 16.
+      di iOS dan Android; baca tanpa internet di emulator Android 16 (mode
+      pesawat) dan simulator iPhone 17 (alamat server dibuat tidak bisa
+      dihubungi).
+- [x] Huruf sistem besar: skala 2.0 di emulator Android 16 dan ukuran
+      accessibility-large di simulator iPhone 17. VoiceOver/TalkBack belum.
 - [x] App icon & splash screen sesuai DESIGN.md ([DECISIONS.md #024](./DECISIONS.md)).
       Dicek di simulator iPhone 17 Pro dan emulator Android 16; splash untuk
       Android 11 ke bawah belum dicek.

@@ -1096,6 +1096,12 @@ menunggu ketukan kedua. Splash tetap terang di dark mode.
   halaman tanpa catatan; folder seperti itu dihapus saat app dibuka.
 - **Warna teks terang yang berubah:** abu `ink-muted` dan `ink-faint`, warna
   status, dan warna teks chip.
+- **Geseran dihitung sebagai ketukan.** Gestur ketuk tidak membatasi jarak
+  secara default, jadi di Android tiap geser halaman menyembunyikan atau
+  memunculkan toolbar. Ketuk dan ketuk dua kali dibatasi `maxDistance: 10`.
+- **Huruf sistem besar.** Kartu, rak Browse, dan kotak Search bertinggi tetap
+  memotong teks. Sekarang memakai tinggi minimum, dan baris chapter boleh dua
+  baris supaya nomornya tidak hilang. Judul panjang tetap disingkat.
 
 ### Batasan yang diterima
 
