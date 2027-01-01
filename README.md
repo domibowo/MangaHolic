@@ -5,9 +5,13 @@
 A manga reader for Android and iOS, built with React Native CLI (bare
 workflow) and TypeScript on top of the [MangaDex API](https://api.mangadex.org/docs).
 
-| Browse | Search | Detail | Chapters | Library |
-|---|---|---|---|---|
-| <img src="docs/screenshots/browse.png" width="200" alt="Browse screen with continue reading, new chapters and for you sections"> | <img src="docs/screenshots/search.png" width="200" alt="Search results for Frieren"> | <img src="docs/screenshots/detail.png" width="200" alt="Manga detail screen"> | <img src="docs/screenshots/chapters.png" width="200" alt="Formatted description with links, a continue button and the chapter list with upload dates"> | <img src="docs/screenshots/library.png" width="200" alt="Library with bookmarked manga"> |
+| Browse | Search | Detail | Chapters |
+|---|---|---|---|
+| <img src="docs/screenshots/browse.png" width="200" alt="Browse screen with continue reading, new chapters and for you sections"> | <img src="docs/screenshots/search.png" width="200" alt="Search results for Frieren"> | <img src="docs/screenshots/detail.png" width="200" alt="Manga detail screen"> | <img src="docs/screenshots/chapters.png" width="200" alt="Chapter list with upload dates and download buttons, two chapters ticked as downloaded"> |
+
+| Reader | Library | Downloads | Dark mode |
+|---|---|---|---|
+| <img src="docs/screenshots/reader.png" width="200" alt="Reader in warm reading mode with the Warmth slider and the scanlation credit"> | <img src="docs/screenshots/library.png" width="200" alt="Library with bookmarked manga and the Theme menu"> | <img src="docs/screenshots/downloads.png" width="200" alt="Downloaded chapters with their sizes"> | <img src="docs/screenshots/dark.png" width="200" alt="Browse screen in dark mode"> |
 
 ## Demo
 
